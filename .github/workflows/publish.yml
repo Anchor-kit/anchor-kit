@@ -45,17 +45,7 @@ jobs:
       - name: Verify release tag matches package version
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
-        run: |
-          TAG_VERSION="${TAG_NAME#v}"
-          PKG_VERSION=$(node -p "require('./package.json').version")
-
-          echo "Release tag: ${TAG_NAME}"
-          echo "Package version: ${PKG_VERSION}"
-
-          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
-            echo "Release tag does not match package.json version. Refusing publish."
-            exit 1
-          fi
+        run: node scripts/release-preflight.mjs --tag "${TAG_NAME}"
 
       - name: Build package
         run: bun run build

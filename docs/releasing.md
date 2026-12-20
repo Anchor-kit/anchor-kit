@@ -92,7 +92,20 @@ unused token secret.
 These checks are read-only. Do not run `npm publish`, create a disposable
 version, or test publishing by weakening the workflow or environment.
 
-## 5. Run the focused repository check
+## 5. Run the read-only release preflight command
+
+Before opening a release PR or cutting a tag, run the local read-only preflight
+command with the intended (or a synthetic) tag:
+
+```sh
+npm run release:preflight -- --tag v0.0.4-beta
+```
+
+It prints the package name, `package.json` version, and intended tag, validates
+release metadata, and exits non-zero with a clear mismatch message if the tag
+does not match `package.json`. It requires no publishing credentials.
+
+## 6. Run the focused repository check
 
 From the repository root, run:
 
