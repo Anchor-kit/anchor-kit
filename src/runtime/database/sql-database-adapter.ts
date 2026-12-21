@@ -420,7 +420,9 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
     name: 'core:010-settlement-retry-eligibility',
     async up({ dialect, execute, hasColumn }) {
       if (!(await hasColumn('settlement_jobs', 'eligible_at'))) {
-        await execute(`ALTER TABLE settlement_jobs ADD COLUMN eligible_at ${dialect === 'sqlite' ? 'TEXT' : 'TIMESTAMPTZ'}`);
+        await execute(
+          `ALTER TABLE settlement_jobs ADD COLUMN eligible_at ${dialect === 'sqlite' ? 'TEXT' : 'TIMESTAMPTZ'}`,
+        );
       }
     },
   },
@@ -3329,11 +3331,12 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     ) {
       throw new RangeError('Invalid settlement lease completion');
     }
-    if (input.eligibleAt !== undefined && (
-      input.status !== 'pending' ||
-      !Number.isFinite(Date.parse(input.eligibleAt)) ||
-      new Date(input.eligibleAt).toISOString() !== input.eligibleAt
-    )) {
+    if (
+      input.eligibleAt !== undefined &&
+      (input.status !== 'pending' ||
+        !Number.isFinite(Date.parse(input.eligibleAt)) ||
+        new Date(input.eligibleAt).toISOString() !== input.eligibleAt)
+    ) {
       throw new RangeError('Settlement eligibility must be a UTC ISO timestamp for pending jobs');
     }
     if (this.sqlite) {
@@ -4114,9 +4117,14 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       operationId: String(row.operation_id),
       payloadRef: String(row.payload_ref),
       status: status as SettlementJobRecord['status'],
-      ...(row.eligible_at ? {
-        eligibleAt: row.eligible_at instanceof Date ? row.eligible_at.toISOString() : String(row.eligible_at),
-      } : {}),
+      ...(row.eligible_at
+        ? {
+            eligibleAt:
+              row.eligible_at instanceof Date
+                ? row.eligible_at.toISOString()
+                : String(row.eligible_at),
+          }
+        : {}),
       createdAt:
         row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
       updatedAt:
