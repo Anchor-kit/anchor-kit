@@ -129,6 +129,13 @@ describe('SqlDatabaseAdapter – interactive transaction status updates', () => 
       currency: 'NGN',
       railReference: `mock:anchor-${txId}`,
     });
+    await expect(db.setInteractiveTransactionRailCheckout!({
+      transactionId: txId, railReference: `mock:anchor-${txId}`,
+      checkoutUrl: 'https://checkout.example/pay', providerReference: 'provider-1',
+    })).resolves.toBe(true);
+    await expect(db.getInteractiveTransactionById(txId)).resolves.toMatchObject({
+      railCheckoutUrl: 'https://checkout.example/pay', railProviderReference: 'provider-1',
+    });
   });
 
   it('persists one signed Stellar envelope and its hash for retry-safe submission', async () => {

@@ -50,6 +50,7 @@ export interface PaymentRailOperation {
   provider: string;
   reference: string;
   providerReference?: string;
+  checkoutUrl?: string;
   amount: RailAmount;
   status: PaymentRailStatus;
 }
