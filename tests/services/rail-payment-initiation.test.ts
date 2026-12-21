@@ -78,26 +78,46 @@ describe('initiateRailPayment', () => {
   it('rejects different or malformed provider amounts', async () => {
     const adapter: PaymentRailAdapter = {
       provider: 'mock',
-      capabilities: { initiation: true, eventVerification: false, statusLookup: false, recovery: false },
+      capabilities: {
+        initiation: true,
+        eventVerification: false,
+        statusLookup: false,
+        recovery: false,
+      },
       initiate: vi.fn(),
-      async verifyEvent() { return { supported: false, reason: 'unsupported in test' }; },
-      async getStatus() { return { supported: false, reason: 'unsupported in test' }; },
-      async recover() { return { supported: false, reason: 'unsupported in test' }; },
+      async verifyEvent() {
+        return { supported: false, reason: 'unsupported in test' };
+      },
+      async getStatus() {
+        return { supported: false, reason: 'unsupported in test' };
+      },
+      async recover() {
+        return { supported: false, reason: 'unsupported in test' };
+      },
     };
     for (const amount of ['10.01', '1e1', 'invalid']) {
       adapter.initiate = vi.fn().mockResolvedValue({
-        supported: true, value: {
-          operationId: 'deposit:mock:transaction-1', provider: 'mock',
-          reference: 'mock:anchor-transaction-1', amount: { amount, currency: 'NGN' }, status: 'pending',
+        supported: true,
+        value: {
+          operationId: 'deposit:mock:transaction-1',
+          provider: 'mock',
+          reference: 'mock:anchor-transaction-1',
+          amount: { amount, currency: 'NGN' },
+          status: 'pending',
         },
       });
-      await expect(initiateRailPayment({
-        database: {
-          getInteractiveTransactionById: vi.fn().mockResolvedValue(transaction),
-          setInteractiveTransactionRailPayment: vi.fn().mockResolvedValue(true),
-        },
-        adapter, transactionId: transaction.id, amount: '10.00', currency: 'NGN',
-      })).rejects.toMatchObject({ code: 'provider_mismatch' });
+      await expect(
+        initiateRailPayment({
+          database: {
+            getInteractiveTransactionById: vi.fn().mockResolvedValue(transaction),
+            setInteractiveTransactionRailPayment: vi.fn().mockResolvedValue(true),
+          },
+          adapter,
+          transactionId: transaction.id,
+          amount: '10.00',
+          currency: 'NGN',
+        }),
+      ).rejects.toMatchObject({ code: 'provider_mismatch' });
     }
   });
 

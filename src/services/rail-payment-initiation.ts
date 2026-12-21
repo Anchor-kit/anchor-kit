@@ -18,9 +18,15 @@ export class RailPaymentInitiationError extends Error {
 }
 
 function equalRailAmounts(expected: string, actual: string): boolean {
-  if (typeof expected !== 'string' || typeof actual !== 'string' ||
-      expected.length > 128 || actual.length > 128 ||
-      !/^\d+(?:\.\d+)?$/.test(expected) || !/^\d+(?:\.\d+)?$/.test(actual)) return false;
+  if (
+    typeof expected !== 'string' ||
+    typeof actual !== 'string' ||
+    expected.length > 128 ||
+    actual.length > 128 ||
+    !/^\d+(?:\.\d+)?$/.test(expected) ||
+    !/^\d+(?:\.\d+)?$/.test(actual)
+  )
+    return false;
   try {
     return new Big(expected).gt(0) && new Big(expected).eq(actual);
   } catch {
