@@ -158,12 +158,28 @@ app.use('/anchor', anchor.getExpressRouter());
 
 const server = app.listen(3000);
 
-process.on('SIGTERM', async () => {
-  await anchor.stopBackgroundJobs();
-  await anchor.shutdown();
-  server.close();
-});
+let shutdown: Promise<void> | undefined;
+function stopHost() {
+  shutdown ??= (async () => {
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve());
+      });
+    } finally {
+      await anchor.shutdown();
+    }
+  })();
+  void shutdown.catch((error) => {
+    console.error('Shutdown failed', error);
+    process.exitCode = 1;
+  });
+}
+
+process.once('SIGINT', stopHost);
+process.once('SIGTERM', stopHost);
 ```
+
+The host stops accepting requests and waits for the HTTP server to close before shutting down Anchor-Kit. Both signals share one shutdown operation. Anchor-Kit stops its background jobs and releases its database connection during shutdown.
 
 Webhook signature verification depends on the exact raw request body bytes. Configure the JSON parser `verify` hook before mounting `anchor.getExpressRouter()` so Anchor-Kit can compare the incoming `x-anchor-signature` against the unmodified payload.
 
