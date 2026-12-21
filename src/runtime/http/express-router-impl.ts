@@ -1268,8 +1268,8 @@ async function handleInfo(context: ExpressRouterContext, res: ServerResponse): P
 
 function allowedMethodsForPath(path: string): readonly string[] | undefined {
   if (path === '/auth') return ['GET', 'POST'];
+  if (path === '/health') return ['GET', 'HEAD'];
   if (
-    path === '/health' ||
     path === '/ready' ||
     path === '/info' ||
     path === '/auth/challenge' ||
@@ -3415,7 +3415,7 @@ const TRANSACTION_COMPLETE_PATH_RE = /^\/transactions\/([^/]+)\/complete$/;
 const TRANSACTION_STATE_PATH_RE = /^\/transactions\/([^/]+)\/state$/;
 
 const KNOWN_ROUTES: Record<string, string[]> = {
-  '/health': ['GET'],
+  '/health': ['GET', 'HEAD'],
   '/ready': ['GET'],
   '/info': ['GET'],
   '/transaction': ['GET'],
