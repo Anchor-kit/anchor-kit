@@ -72,7 +72,6 @@ function verifyRotatingSignature(
   return signatures.some((signatureValue) => safeHexEquals(digest, signatureValue));
 }
 
-
 export interface PaystackWebhookOptions {
   secret: string;
   /** Test-domain deliveries are rejected unless this is explicitly enabled. */
