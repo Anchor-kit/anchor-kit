@@ -1,5 +1,15 @@
 # Testnet deposit evidence
 
+Validate a sanitized rehearsal receipt with:
+
+```sh
+node scripts/validate-deposit-receipt.mjs fixtures/deposit-receipt.example.json
+```
+
+The example contains placeholder values. Replace them with the installed SDK
+version, full commit, confirmed testnet hash and ledger, and results of the
+balance and replay checks. The validator checks the receipt format, not the chain.
+
 The installed-SDK mock-rail deposit demonstration is not yet available. The current example uses an in-memory queue and does not prove a confirmed Stellar settlement or recovery after a worker restart.
 
 ## Package preflight
