@@ -76,11 +76,11 @@ try {
         const health = await response.json();
         assert.equal(health.status, 'ok');
         assert.ok(typeof health.version === 'string' && health.version.length > 0);
-        const ready = await fetch(`http://127.0.0.1:${address.port}/ready`, { signal: AbortSignal.timeout(5000) });
+        const ready = await fetch('http://127.0.0.1:' + address.port + '/ready', { signal: AbortSignal.timeout(5000) });
         assert.equal(ready.status, 200);
         assert.equal((await ready.json()).status, 'ready');
         await database.disconnect();
-        const unavailable = await fetch(`http://127.0.0.1:${address.port}/ready`, { signal: AbortSignal.timeout(5000) });
+        const unavailable = await fetch('http://127.0.0.1:' + address.port + '/ready', { signal: AbortSignal.timeout(5000) });
         assert.equal(unavailable.status, 503);
         assert.equal((await unavailable.json()).status, 'not_ready');
       } finally {
