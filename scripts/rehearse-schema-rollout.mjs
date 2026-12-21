@@ -13,7 +13,10 @@ const schema = 'rollout_' + randomUUID().replaceAll('-', '');
 const temp = await mkdtemp(join(tmpdir(), 'anchor-rollout-'));
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 let created = false;
-const provenance = async (path) => createHash('sha256').update(await readFile(path)).digest('hex');
+const provenance = async (path) =>
+  createHash('sha256')
+    .update(await readFile(path))
+    .digest('hex');
 const run = (command, args, cwd, env = process.env) =>
   execFileSync(command, args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -58,24 +61,44 @@ try {
   const versions = [];
   for (const [index, archive] of [baseline, candidate].entries()) {
     await mkdir(dirs[index]);
-    run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, 'pg'], dirs[index]);
+    run(
+      'npm',
+      ['install', '--ignore-scripts', '--no-audit', '--no-fund', archive, 'pg'],
+      dirs[index],
+    );
     await writeFile(join(dirs[index], 'consumer.mjs'), consumer);
-    const pkg = JSON.parse(await readFile(join(dirs[index], 'node_modules/anchor-kit/package.json'), 'utf8'));
+    const pkg = JSON.parse(
+      await readFile(join(dirs[index], 'node_modules/anchor-kit/package.json'), 'utf8'),
+    );
     versions.push({ version: pkg.version, sha256: await provenance(archive) });
   }
-  if (versions[0].version === versions[1].version) throw new Error('Use two different SDK versions');
-  const read = (index, seed = false) => JSON.parse(run(process.execPath, ['consumer.mjs'], dirs[index],
-    { ...process.env, ROLLOUT_SCHEMA: schema, SEED: seed ? 'yes' : 'no' }).trim().split('\n').at(-1));
+  if (versions[0].version === versions[1].version)
+    throw new Error('Use two different SDK versions');
+  const read = (index, seed = false) =>
+    JSON.parse(
+      run(process.execPath, ['consumer.mjs'], dirs[index], {
+        ...process.env,
+        ROLLOUT_SCHEMA: schema,
+        SEED: seed ? 'yes' : 'no',
+      })
+        .trim()
+        .split('\n')
+        .at(-1),
+    );
   const before = read(0, true);
   const upgraded = read(1);
   const after = read(0);
-  if (!before.migrations.every((id) => upgraded.migrations.includes(id)) ||
-      upgraded.migrations.length <= before.migrations.length) {
+  if (
+    !before.migrations.every((id) => upgraded.migrations.includes(id)) ||
+    upgraded.migrations.length <= before.migrations.length
+  ) {
     throw new Error('Candidate must add migrations without removing baseline migrations');
   }
   console.log(JSON.stringify({ versions, before, upgraded, baselineAfterUpgrade: after }, null, 2));
 } finally {
-  try { if (created) await client.query('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE'); } finally {
+  try {
+    if (created) await client.query('DROP SCHEMA IF EXISTS "' + schema + '" CASCADE');
+  } finally {
     await client.end();
     await rm(temp, { recursive: true, force: true });
   }
