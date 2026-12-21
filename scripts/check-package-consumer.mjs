@@ -46,7 +46,11 @@ try {
     tempDir,
   );
   for (const version of ['58', '59']) {
-    run(process.execPath, [`node_modules/typescript-${version}/bin/tsc`, '--project', 'tsconfig.json'], tempDir);
+    run(
+      process.execPath,
+      [`node_modules/typescript-${version}/bin/tsc`, '--project', 'tsconfig.json'],
+      tempDir,
+    );
     console.log(`PASS: TypeScript ${version} resolves the package declarations`);
   }
   run('node', ['consumer-runtime.mjs'], tempDir);
