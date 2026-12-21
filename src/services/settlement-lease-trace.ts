@@ -11,8 +11,10 @@ export async function claimSettlementJobWithTrace(
   if (lease) {
     try {
       emitTransactionTrace(sink, {
-        transactionId: lease.job.operationId, operationKey: lease.job.operationId,
-        event: lease.attempt > 1 ? 'lease_reclaimed' : 'lease_claimed', attemptCount: lease.attempt,
+        transactionId: lease.job.operationId,
+        operationKey: lease.job.operationId,
+        event: lease.attempt > 1 ? 'lease_reclaimed' : 'lease_claimed',
+        attemptCount: lease.attempt,
       });
     } catch {
       // A trace failure must not hide a lease that the caller now owns.
