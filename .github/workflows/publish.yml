@@ -60,13 +60,23 @@ jobs:
       - name: Build package
         run: bun run build
 
-      - name: Verify npm package contents
-        run: bun run check:pack
+      - name: Pack and verify npm artifact
+        run: |
+          npm pack --json --ignore-scripts > release-pack.json
+          TARBALL=$(node -p "require('./release-pack.json')[0].filename")
+          test -f "$TARBALL"
+          node scripts/check-pack-contents.mjs "$TARBALL"
+          SHA256=$(sha256sum "$TARBALL" | cut -d ' ' -f 1)
+          echo "RELEASE_TARBALL=$TARBALL" >> "$GITHUB_ENV"
+          echo "RELEASE_SHA256=$SHA256" >> "$GITHUB_ENV"
+          echo "Tarball SHA256: $SHA256" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Update npm for trusted publishing support
         run: npm install -g npm@latest
 
       - name: Publish to npm
-        run: npm publish --provenance --access public
+        run: |
+          echo "$RELEASE_SHA256  $RELEASE_TARBALL" | sha256sum --check
+          npm publish "$RELEASE_TARBALL" --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

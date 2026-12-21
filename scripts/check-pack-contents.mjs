@@ -1,12 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+
+const tarball = process.argv[2];
 
 const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 const command = process.platform === 'win32' ? process.execPath : 'npm';
 const args =
   process.platform === 'win32'
-    ? [npmCli, 'pack', '--dry-run', '--json', '--ignore-scripts']
-    : ['pack', '--dry-run', '--json', '--ignore-scripts'];
+    ? [npmCli, 'pack', '--dry-run', '--json', '--ignore-scripts', ...(tarball ? [tarball] : [])]
+    : ['pack', '--dry-run', '--json', '--ignore-scripts', ...(tarball ? [tarball] : [])];
 const output = execFileSync(command, args, { encoding: 'utf8' });
 const [packResult] = JSON.parse(output);
 const files = new Set(packResult?.files?.map(({ path }) => path) ?? []);
@@ -30,3 +34,6 @@ if (missingFiles.length > 0 || leakedFiles.length > 0) {
 }
 
 console.log(`Package contents verified (${files.size} files).`);
+if (tarball) {
+  console.log(`Tarball SHA256: ${createHash('sha256').update(readFileSync(tarball)).digest('hex')}`);
+}
