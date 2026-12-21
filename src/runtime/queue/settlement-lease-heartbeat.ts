@@ -10,8 +10,12 @@ export function startSettlementLeaseHeartbeat(
     },
   },
 ): { signal: AbortSignal; stop: () => Promise<void> } {
-  if (!Number.isSafeInteger(input.intervalMs) || input.intervalMs < 1 ||
-      !Number.isSafeInteger(input.durationMs) || input.intervalMs >= input.durationMs) {
+  if (
+    !Number.isSafeInteger(input.intervalMs) ||
+    input.intervalMs < 1 ||
+    !Number.isSafeInteger(input.durationMs) ||
+    input.intervalMs >= input.durationMs
+  ) {
     throw new RangeError('Heartbeat interval must be shorter than the lease duration');
   }
   const controller = new AbortController();
@@ -27,7 +31,9 @@ export function startSettlementLeaseHeartbeat(
     let renewed = false;
     try {
       renewed = await adapter.heartbeatSettlementJob({
-        operationId: input.operationId, token: input.token, durationMs: input.durationMs,
+        operationId: input.operationId,
+        token: input.token,
+        durationMs: input.durationMs,
       });
     } catch {
       // A failed renewal leaves ownership uncertain.
