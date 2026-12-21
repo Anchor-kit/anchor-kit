@@ -39,12 +39,16 @@ try {
       '--no-audit',
       '--no-fund',
       join(tempDir, packageArchive),
-      'typescript@^5',
+      'typescript-58@npm:typescript@5.8.3',
+      'typescript-59@npm:typescript@5.9.3',
       '@types/node@^22',
     ],
     tempDir,
   );
-  run('npm', ['exec', '--', 'tsc', '--project', 'tsconfig.json'], tempDir);
+  for (const version of ['58', '59']) {
+    run(process.execPath, [`node_modules/typescript-${version}/bin/tsc`, '--project', 'tsconfig.json'], tempDir);
+    console.log(`PASS: TypeScript ${version} resolves the package declarations`);
+  }
   run('node', ['consumer-runtime.mjs'], tempDir);
   console.log('PASS: a clean external consumer imports and calls the public client');
 } finally {
