@@ -24,6 +24,7 @@ import { TransactionWatcher } from '@/runtime/watchers/transaction-watcher.ts';
 import { DefaultWebhookProcessor } from '@/runtime/webhooks/default-webhook-processor.ts';
 import { initiateRailPayment } from '@/services/rail-payment-initiation.ts';
 import type { SchemaMigration } from '@/types/foundation.ts';
+import type { MigrationDiagnosticSink } from '@/services/migration-diagnostics.ts';
 import type { AnchorKitConfig } from '@/types/config.ts';
 import type { AnchorPlugin, AnchorPluginHooks } from '@/types/plugin.ts';
 
@@ -33,6 +34,7 @@ export interface CreateAnchorOptions {
    * disconnect during shutdown; do not share it with another active instance.
    */
   databaseAdapter?: DatabaseAdapter;
+  migrationDiagnostics?: MigrationDiagnosticSink;
   paymentRailAdapters?: readonly PaymentRailAdapter[];
   /** KYC provider used by authenticated SEP-12 customer submissions. */
   kycVerificationProvider?: KycVerificationProvider;
@@ -59,6 +61,7 @@ export class AnchorInstance {
 
   private database: DatabaseAdapter | null = null;
   private readonly injectedDatabaseAdapter?: DatabaseAdapter;
+  private readonly migrationDiagnostics?: MigrationDiagnosticSink;
   private readonly paymentRailAdapters?: readonly PaymentRailAdapter[];
   private readonly kycVerificationProvider?: KycVerificationProvider;
   private readonly injectedSep10AccountLookup?: Sep10AccountLookup;
@@ -79,6 +82,7 @@ export class AnchorInstance {
     this.config = new AnchorConfig(config);
     this.config.validate();
     this.injectedDatabaseAdapter = options.databaseAdapter;
+    this.migrationDiagnostics = options.migrationDiagnostics;
     this.paymentRailAdapters = options.paymentRailAdapters;
     this.kycVerificationProvider = options.kycVerificationProvider;
     this.injectedSep10AccountLookup = options.sep10AccountLookup;
@@ -384,7 +388,7 @@ export class AnchorInstance {
       }
     }
 
-    return createSqlDatabaseAdapter(this.config.get('framework').database, migrations);
+    return createSqlDatabaseAdapter(this.config.get('framework').database, migrations, this.migrationDiagnostics);
   }
 
   /**

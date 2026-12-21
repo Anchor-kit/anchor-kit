@@ -161,3 +161,9 @@ Set `TEST_POSTGRES_URL` or `DATABASE_URL` to a disposable database. The integrat
 - **Explicit compensating migration:** add a new, reviewed forward migration (including plugin migrations where applicable) that reverses only the changes that must be removed. This is an operator-authored change with its own new record; it is not an automatic `down` migration. Rehearse it with the prior application build before production use.
 
 Do not delete `anchor_kit_migrations` rows as a rollback mechanism. A database restore returns the records and schema to the backup state together; manual row deletion leaves the adapter believing that DDL was never applied and can cause partial re-application on the next `migrate()`.
+# Migration timing
+
+Pass `migrationDiagnostics` in the options to `createAnchor` to receive the
+migration ID, elapsed milliseconds and result. Plugin migrations use the label
+`plugin`; SQL and connection details are excluded. A diagnostic sink failure
+does not change the migration outcome.
