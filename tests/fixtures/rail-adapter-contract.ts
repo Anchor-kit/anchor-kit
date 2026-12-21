@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict';
 import type { PaymentRailAdapter } from '../../src/runtime/interfaces.ts';
-import type { PaymentRailInitiationRequest, PaymentRailOperation } from '../../src/types/transaction.ts';
+import type {
+  PaymentRailInitiationRequest,
+  PaymentRailOperation,
+} from '../../src/types/transaction.ts';
 
 /** A host injects this transport into its adapter instead of calling a provider. */
-export type RailFixtureTransport = (request: PaymentRailInitiationRequest) => Promise<PaymentRailOperation>;
+export type RailFixtureTransport = (
+  request: PaymentRailInitiationRequest,
+) => Promise<PaymentRailOperation>;
 
 export async function checkRailAdapterContract(
   createAdapter: (transport: RailFixtureTransport) => PaymentRailAdapter,
@@ -29,7 +34,9 @@ export async function checkRailAdapterContract(
   };
   const adapter = createAdapter(transport);
   const request: PaymentRailInitiationRequest = {
-    operationId: 'op-1', reference: 'anchor-1', accountId: 'GACCOUNT',
+    operationId: 'op-1',
+    reference: 'anchor-1',
+    accountId: 'GACCOUNT',
     amount: { amount: '10.25', currency: 'NGN' },
   };
   assert.equal(adapter.capabilities.initiation, true);
