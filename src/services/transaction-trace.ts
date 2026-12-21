@@ -1,7 +1,7 @@
 export interface TransactionTraceEvent {
   transactionId: string;
   operationKey: string;
-  event: 'received' | 'duplicate' | 'failed' | 'confirmed';
+  event: 'received' | 'duplicate' | 'failed' | 'confirmed' | 'lease_claimed' | 'lease_reclaimed';
   railReference?: string;
   attemptCount?: number;
   confirmedHash?: string;
@@ -16,7 +16,7 @@ export function emitTransactionTrace(
 ): void {
   if (!event.transactionId.trim() || !event.operationKey.trim())
     throw new Error('Trace identifiers are required');
-  if (!['received', 'duplicate', 'failed', 'confirmed'].includes(event.event))
+  if (!['received', 'duplicate', 'failed', 'confirmed', 'lease_claimed', 'lease_reclaimed'].includes(event.event))
     throw new Error('Invalid trace event');
   if (
     event.attemptCount !== undefined &&

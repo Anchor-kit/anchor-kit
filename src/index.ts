@@ -22,6 +22,7 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
+export { claimSettlementJobWithTrace } from './services/settlement-lease-trace.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
