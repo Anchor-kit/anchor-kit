@@ -63,8 +63,13 @@ describe('standard SEP-10 JSON endpoint shapes', () => {
   });
 
   it('accepts a form transaction and rejects malformed or repeated fields', async () => {
-    const response = await fetch(`${origin}/auth?account=${encodeURIComponent(clientKeypair.publicKey())}`);
-    const challenge = await response.json() as { transaction: string; network_passphrase: string };
+    const response = await fetch(
+      `${origin}/auth?account=${encodeURIComponent(clientKeypair.publicKey())}`,
+    );
+    const challenge = (await response.json()) as {
+      transaction: string;
+      network_passphrase: string;
+    };
     const transaction = new Transaction(challenge.transaction, challenge.network_passphrase);
     transaction.sign(clientKeypair);
     const form = await fetch(`${origin}/auth`, {
