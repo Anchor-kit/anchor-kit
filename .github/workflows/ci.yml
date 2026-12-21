@@ -71,6 +71,9 @@ jobs:
       - name: Build
         run: bun run build
 
+      - name: Bun package consumer smoke test
+        run: bun run check:package-smoke
+
       - name: Node PostgreSQL package smoke test
         run: bun run smoke:node-postgres
         env:

@@ -63,7 +63,7 @@ try {
 
 const anchor = createAnchor({
   network: { network: 'testnet' },
-  server: { interactiveDomain: 'https://anchor.example.test' },
+  server: { homeDomain: 'anchor.example.test', interactiveDomain: 'https://anchor.example.test' },
   security: {
     sep10SigningKey: 'SAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC5MY',
     interactiveJwtSecret: 'consumer-smoke-test-jwt-secret',
