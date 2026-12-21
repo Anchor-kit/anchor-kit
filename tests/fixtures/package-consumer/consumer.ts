@@ -1,5 +1,11 @@
 import { AnchorClient, createAnchor } from 'anchor-kit';
-import type { AnchorKitConfig, CreateAnchorOptions, DatabaseAdapter, Sep10WalletSigner, TransactionResponse } from 'anchor-kit';
+import type {
+  AnchorKitConfig,
+  CreateAnchorOptions,
+  DatabaseAdapter,
+  Sep10WalletSigner,
+  TransactionResponse,
+} from 'anchor-kit';
 
 declare const config: Partial<AnchorKitConfig>;
 declare const adapter: DatabaseAdapter;
