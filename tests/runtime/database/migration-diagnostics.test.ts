@@ -4,9 +4,18 @@ import type { MigrationDiagnostic } from '../../../src/services/migration-diagno
 
 it('reports core success and redacts failed plugin migration names', async () => {
   const events: MigrationDiagnostic[] = [];
-  const db = new SqlDatabaseAdapter({ provider: 'sqlite', url: ':memory:' }, [
-    { name: 'private-plugin-name', up: async () => { throw new Error('private SQL'); } },
-  ], (event) => events.push(event));
+  const db = new SqlDatabaseAdapter(
+    { provider: 'sqlite', url: ':memory:' },
+    [
+      {
+        name: 'private-plugin-name',
+        up: async () => {
+          throw new Error('private SQL');
+        },
+      },
+    ],
+    (event) => events.push(event),
+  );
   await db.connect();
   try {
     await expect(db.migrate()).rejects.toThrow('private SQL');

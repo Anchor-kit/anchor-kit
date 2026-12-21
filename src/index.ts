@@ -22,7 +22,10 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
-export type { MigrationDiagnostic, MigrationDiagnosticSink } from './services/migration-diagnostics.ts';
+export type {
+  MigrationDiagnostic,
+  MigrationDiagnosticSink,
+} from './services/migration-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {

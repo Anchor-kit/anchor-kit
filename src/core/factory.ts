@@ -388,7 +388,11 @@ export class AnchorInstance {
       }
     }
 
-    return createSqlDatabaseAdapter(this.config.get('framework').database, migrations, this.migrationDiagnostics);
+    return createSqlDatabaseAdapter(
+      this.config.get('framework').database,
+      migrations,
+      this.migrationDiagnostics,
+    );
   }
 
   /**

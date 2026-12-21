@@ -1174,7 +1174,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       await transaction.begin();
       const started = performance.now();
       const diagnosticId = CORE_MIGRATIONS.some((core) => core.name === migration.name)
-        ? migration.name : 'plugin';
+        ? migration.name
+        : 'plugin';
       try {
         if (await transaction.isApplied(migration.name)) {
           applied.add(migration.name);
