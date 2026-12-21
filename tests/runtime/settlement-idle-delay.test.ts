@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { settlementIdleDelayMs, waitForSettlementIdlePoll } from '@/runtime/queue/settlement-idle-delay.ts';
+import {
+  settlementIdleDelayMs,
+  waitForSettlementIdlePoll,
+} from '@/runtime/queue/settlement-idle-delay.ts';
 
 describe('settlement idle delay', () => {
   it('uses the supplied random source within the configured range', () => {

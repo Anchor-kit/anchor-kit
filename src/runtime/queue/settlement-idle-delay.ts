@@ -13,8 +13,13 @@ export function settlementIdleDelayMs({
   maxMs,
   random = Math.random,
 }: SettlementIdleDelayOptions): number {
-  if (!Number.isSafeInteger(minMs) || !Number.isSafeInteger(maxMs) ||
-      minMs < 0 || maxMs < minMs || maxMs > 2_147_483_647) {
+  if (
+    !Number.isSafeInteger(minMs) ||
+    !Number.isSafeInteger(maxMs) ||
+    minMs < 0 ||
+    maxMs < minMs ||
+    maxMs > 2_147_483_647
+  ) {
     throw new RangeError('Invalid settlement idle delay range');
   }
   const sample = random();
@@ -24,6 +29,8 @@ export function settlementIdleDelayMs({
   return minMs + Math.floor(sample * (maxMs - minMs + 1));
 }
 
-export async function waitForSettlementIdlePoll(options: SettlementIdleDelayOptions): Promise<void> {
+export async function waitForSettlementIdlePoll(
+  options: SettlementIdleDelayOptions,
+): Promise<void> {
   await setTimeout(settlementIdleDelayMs(options), undefined, { signal: options.signal });
 }
