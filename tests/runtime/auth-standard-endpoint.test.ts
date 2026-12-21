@@ -34,6 +34,7 @@ describe('standard SEP-10 JSON endpoint shapes', () => {
       },
       framework: {
         database: { provider: 'sqlite', url: databaseUrl },
+        http: { maxBodyBytes: 4096 },
       },
     });
     await anchor.init();
@@ -59,6 +60,38 @@ describe('standard SEP-10 JSON endpoint shapes', () => {
     } catch {
       // SQLite may not create a file for an in-memory database.
     }
+  });
+
+  it('accepts a form transaction and rejects malformed or repeated fields', async () => {
+    const response = await fetch(`${origin}/auth?account=${encodeURIComponent(clientKeypair.publicKey())}`);
+    const challenge = await response.json() as { transaction: string; network_passphrase: string };
+    const transaction = new Transaction(challenge.transaction, challenge.network_passphrase);
+    transaction.sign(clientKeypair);
+    const form = await fetch(`${origin}/auth`, {
+      method: 'POST',
+      body: new URLSearchParams({ transaction: transaction.toXDR() }),
+    });
+    expect(form.status).toBe(200);
+    for (const body of ['transaction=%ZZ', 'transaction=a&transaction=b']) {
+      const invalid = await fetch(`${origin}/auth`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body,
+      });
+      expect(invalid.status).toBe(400);
+    }
+    const duplicate = await fetch(`${origin}/auth`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"transaction":"a","transaction":"b"}',
+    });
+    expect(duplicate.status).toBe(400);
+    const oversized = await fetch(`${origin}/auth`, {
+      method: 'POST',
+      headers: { connection: 'close' },
+      body: new URLSearchParams({ transaction: 'a'.repeat(8192) }),
+    });
+    expect(oversized.status).toBe(413);
   });
 
   it('completes standard GET then POST using the transaction field and preserves legacy routes', async () => {
