@@ -21,6 +21,7 @@
   },
   "type": "module",
   "scripts": {
+    "check:offline-acceptance": "node scripts/run-offline-acceptance.mjs",
     "dev": "bun run --watch src/index.ts",
     "build": "rm -rf dist && bun x rolldown --config rolldown.config.mjs && bunx tsc -p tsconfig.types.json && node scripts/fix-dts-imports.mjs && node scripts/check-alias-imports.mjs",
     "check:aliases": "node scripts/check-alias-imports.mjs",
