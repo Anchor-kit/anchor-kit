@@ -49,6 +49,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { version } from '../../../package.json';
 import { extractClientIdentifier } from './client-identifier.ts';
 import { serializeRefunds } from '@/services/refund-serialization.ts';
+import { getReadinessDiagnostic } from '@/services/readiness-diagnostics.ts';
 
 const SEP10_AUTH_OPERATION_SUFFIX = ' auth';
 
@@ -1108,43 +1109,12 @@ async function handleHealth(res: ServerResponse, method = 'GET'): Promise<void> 
   sendJson(res, 200, { status: 'ok', version }, method);
 }
 
-const READINESS_TIMEOUT_MS = 1000;
-const readinessProbes = new WeakMap<DatabaseAdapter, Promise<boolean>>();
-
 async function handleReadiness(
   context: ExpressRouterContext,
   res: ServerResponse,
   method: string,
 ): Promise<void> {
-  let ready = false;
-  if (context.isReady() && context.database.checkReadiness) {
-    let probe = readinessProbes.get(context.database);
-    if (!probe) {
-      probe = Promise.resolve()
-        .then(() => context.database.checkReadiness!())
-        .then(
-          () => true,
-          () => false,
-        );
-      readinessProbes.set(context.database, probe);
-      void probe.then(() => {
-        if (readinessProbes.get(context.database) === probe)
-          readinessProbes.delete(context.database);
-      });
-    }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      ready = await Promise.race([
-        probe,
-        new Promise<boolean>((resolve) => {
-          timer = setTimeout(() => resolve(false), READINESS_TIMEOUT_MS);
-        }),
-      ]);
-      ready = ready && context.isReady();
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
+  const ready = (await getReadinessDiagnostic(context.database, () => context.isReady())) === 'ready';
   res.setHeader('cache-control', 'no-store');
   sendJson(res, ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready' }, method);
 }

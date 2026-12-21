@@ -22,6 +22,8 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
+export { getReadinessDiagnostic } from './services/readiness-diagnostics.ts';
+export type { ReadinessCause } from './services/readiness-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
