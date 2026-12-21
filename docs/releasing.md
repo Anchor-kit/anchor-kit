@@ -135,3 +135,15 @@ settings have already been configured.
 Run `bun test tests/publish-workflow.test.ts`. The check passes when a `published` release in
 `Anchor-kit/anchor-kit` satisfies the exact repository guard and unrelated repository identities
 are rejected.
+
+### Compatibility notes
+
+When changing a public export, route shape or persisted schema, add a release
+note with the previous behavior, new behavior, affected caller and upgrade
+check. Include the migration steps when stored data changes.
+
+Example
+
+- Route: `GET /health` previously supported GET only in the Allow header. HEAD is now advertised too.
+- Caller: uptime probes using HEAD.
+- Upgrade check: send HEAD and confirm a 200 response with no body.
