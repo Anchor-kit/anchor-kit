@@ -16,6 +16,8 @@ export { serializeRefunds } from './services/refund-serialization.ts';
 export type { RefundOperation, Sep24Refunds } from './services/refund-serialization.ts';
 export { paystackSubunits, validatePaystackReference } from './services/paystack-inputs.ts';
 export { getPaystackTestStatus } from './services/paystack-status.ts';
+export { measurePaystackStatus } from './services/paystack-status-metrics.ts';
+export type { ProviderLookupOutcome } from './services/paystack-status-metrics.ts';
 export {
   PaystackWebhookAdapter,
   verifyPaystackWebhook,
