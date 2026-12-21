@@ -89,6 +89,39 @@ async function exerciseLeases(
     await second.claimSettlementJob({ operationId, owner: 'worker-e', durationMs: 60000 }),
   ).toBeNull();
   expect((await first.getSettlementJobByOperationId(operationId))?.status).toBe('completed');
+  const scheduledId = randomUUID();
+  await first.insertOrGetSettlementJob({
+    id: randomUUID(), operationId: scheduledId, payloadRef: 'scheduled',
+  });
+  const scheduled = await first.claimSettlementJob({
+    operationId: scheduledId, owner: 'worker', durationMs: 60000,
+  });
+  expect(scheduled).not.toBeNull();
+  const eligibleAt = new Date(Date.now() + 3600000).toISOString();
+  expect(await first.finishSettlementJob({
+    operationId: scheduledId, token: scheduled!.token, status: 'pending', eligibleAt,
+  })).toBe(true);
+  expect((await second.getSettlementJobByOperationId(scheduledId))?.eligibleAt).toBe(eligibleAt);
+  expect((await second.listClaimableSettlementJobs(100)).some(
+    (job) => job.operationId === scheduledId,
+  )).toBe(false);
+  await second.disconnect();
+  await second.connect();
+  expect(await second.claimSettlementJob({
+    operationId: scheduledId, owner: 'other', durationMs: 60000,
+  })).toBeNull();
+
+  const dueId = randomUUID();
+  await first.insertOrGetSettlementJob({ id: randomUUID(), operationId: dueId, payloadRef: 'due' });
+  const due = await first.claimSettlementJob({ operationId: dueId, owner: 'worker', durationMs: 60000 });
+  expect(await first.finishSettlementJob({
+    operationId: dueId, token: due!.token, status: 'pending',
+    eligibleAt: new Date(Date.now() - 60000).toISOString(),
+  })).toBe(true);
+  expect(await second.claimSettlementJob({
+    operationId: dueId, owner: 'other', durationMs: 60000,
+  })).not.toBeNull();
+
 }
 
 describe('settlement job leases', () => {
