@@ -1114,7 +1114,8 @@ async function handleReadiness(
   res: ServerResponse,
   method: string,
 ): Promise<void> {
-  const ready = (await getReadinessDiagnostic(context.database, () => context.isReady())) === 'ready';
+  const ready =
+    (await getReadinessDiagnostic(context.database, () => context.isReady())) === 'ready';
   res.setHeader('cache-control', 'no-store');
   sendJson(res, ready ? 200 : 503, { status: ready ? 'ready' : 'not_ready' }, method);
 }
