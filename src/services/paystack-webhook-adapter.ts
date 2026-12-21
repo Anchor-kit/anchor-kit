@@ -1,3 +1,4 @@
+import { paystackAmountFromSubunits } from './paystack-amount.ts';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { PaymentRailAdapter } from '@/runtime/interfaces.ts';
 import type {
@@ -71,14 +72,6 @@ function verifyRotatingSignature(
   return signatures.some((signatureValue) => safeHexEquals(digest, signatureValue));
 }
 
-function normalizeAmount(subunits: number, currency: string): string | null {
-  if (!Number.isSafeInteger(subunits) || subunits <= 0) return null;
-  const value = BigInt(subunits);
-  const whole = value / 100n;
-  const fraction = value % 100n;
-  if (currency === 'XOF') return fraction === 0n ? whole.toString() : null;
-  return `${whole}.${fraction.toString().padStart(2, '0')}`;
-}
 
 export interface PaystackWebhookOptions {
   secret: string;
@@ -155,7 +148,7 @@ export function verifyPaystackWebhook(input: {
   ) {
     return { supported: false, reason: 'invalid Paystack transaction data' };
   }
-  const amount = normalizeAmount(data.amount, currency);
+  const amount = paystackAmountFromSubunits(data.amount, currency);
   if (amount === null)
     return { supported: false, reason: 'invalid Paystack transaction amount units' };
   return {
