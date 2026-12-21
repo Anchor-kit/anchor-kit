@@ -16,6 +16,27 @@ const transaction: InteractiveTransactionRecord = {
 };
 
 describe('initiateRailPayment', () => {
+  it('rejects nondecimal and nonpositive amounts before accessing the database', async () => {
+    const getInteractiveTransactionById = vi.fn();
+    const initiate = vi.fn();
+    const adapter: PaymentRailAdapter = {
+      provider: 'mock',
+      capabilities: { initiation: true, eventVerification: false, statusLookup: false, recovery: false },
+      initiate,
+      async verifyEvent() { return { supported: false, reason: 'unsupported in test' }; },
+      async getStatus() { return { supported: false, reason: 'unsupported in test' }; },
+      async recover() { return { supported: false, reason: 'unsupported in test' }; },
+    };
+    for (const amount of ['1e3', '0', '-1', 'NaN', ' 10 ']) {
+      await expect(initiateRailPayment({
+        database: { getInteractiveTransactionById }, adapter,
+        transactionId: transaction.id, amount, currency: 'NGN',
+      })).rejects.toMatchObject({ code: 'invalid_payment' });
+    }
+    expect(getInteractiveTransactionById).not.toHaveBeenCalled();
+    expect(initiate).not.toHaveBeenCalled();
+  });
+
   it('persists expected fiat values before creating one stable provider operation', async () => {
     const setInteractiveTransactionRailPayment = vi.fn().mockResolvedValue(true);
     const database = {
