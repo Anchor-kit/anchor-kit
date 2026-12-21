@@ -31,9 +31,10 @@ try {
     `
       import assert from 'node:assert/strict';
       import express from 'express';
-      import { createAnchor } from 'anchor-kit';
+      import { createAnchor, createSqlDatabaseAdapter } from 'anchor-kit';
 
       const signingKey = 'SAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC5MY';
+      const database = createSqlDatabaseAdapter({ provider: 'postgres', url: process.env.DATABASE_URL });
       const anchor = createAnchor({
         network: { network: 'testnet' },
         server: {
@@ -55,7 +56,7 @@ try {
           database: { provider: 'postgres', url: process.env.DATABASE_URL },
           watchers: { enabled: false },
         },
-      });
+      }, { databaseAdapter: database });
 
       await anchor.init();
       const app = express();
@@ -75,6 +76,13 @@ try {
         const health = await response.json();
         assert.equal(health.status, 'ok');
         assert.ok(typeof health.version === 'string' && health.version.length > 0);
+        const ready = await fetch(`http://127.0.0.1:${address.port}/ready`, { signal: AbortSignal.timeout(5000) });
+        assert.equal(ready.status, 200);
+        assert.equal((await ready.json()).status, 'ready');
+        await database.disconnect();
+        const unavailable = await fetch(`http://127.0.0.1:${address.port}/ready`, { signal: AbortSignal.timeout(5000) });
+        assert.equal(unavailable.status, 503);
+        assert.equal((await unavailable.json()).status, 'not_ready');
       } finally {
         await new Promise((resolve, reject) => {
           server.close((error) => error ? reject(error) : resolve());
@@ -94,7 +102,7 @@ try {
     stdio: 'inherit',
   });
   console.log(
-    'Node PostgreSQL package smoke passed: public import, migration, HTTP /health, and shutdown.',
+    'Node PostgreSQL package smoke passed: migration, HTTP /health, readiness and database failure.',
   );
 } finally {
   await rm(tempDirectory, { recursive: true, force: true });
