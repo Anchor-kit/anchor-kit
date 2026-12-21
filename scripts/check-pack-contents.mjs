@@ -35,5 +35,7 @@ if (missingFiles.length > 0 || leakedFiles.length > 0) {
 
 console.log(`Package contents verified (${files.size} files).`);
 if (tarball) {
-  console.log(`Tarball SHA256: ${createHash('sha256').update(readFileSync(tarball)).digest('hex')}`);
+  console.log(
+    `Tarball SHA256: ${createHash('sha256').update(readFileSync(tarball)).digest('hex')}`,
+  );
 }
