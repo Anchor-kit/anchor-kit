@@ -1731,18 +1731,32 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     if (url.protocol !== 'https:' || url.username || url.password) {
       throw new ConfigError('A secure checkout URL is required');
     }
-    const values = [input.checkoutUrl, input.providerReference ?? null, nowIso(), input.transactionId, input.railReference];
+    const values = [
+      input.checkoutUrl,
+      input.providerReference ?? null,
+      nowIso(),
+      input.transactionId,
+      input.railReference,
+    ];
     if (this.sqlite) {
-      return this.sqlite.prepare(`UPDATE interactive_transactions
+      return (
+        this.sqlite
+          .prepare(
+            `UPDATE interactive_transactions
         SET rail_checkout_url = ?, rail_provider_reference = ?, updated_at = ?
         WHERE id = ? AND rail_reference = ? AND status = 'incomplete' AND kind = 'deposit'
-          AND (rail_checkout_url IS NULL OR rail_checkout_url = ?)`)
-        .run(...values, input.checkoutUrl).changes === 1;
+          AND (rail_checkout_url IS NULL OR rail_checkout_url = ?)`,
+          )
+          .run(...values, input.checkoutUrl).changes === 1
+      );
     }
-    const result = await this.requirePostgres().query(`UPDATE interactive_transactions
+    const result = await this.requirePostgres().query(
+      `UPDATE interactive_transactions
       SET rail_checkout_url = $1, rail_provider_reference = $2, updated_at = $3
       WHERE id = $4 AND rail_reference = $5 AND status = 'incomplete' AND kind = 'deposit'
-        AND (rail_checkout_url IS NULL OR rail_checkout_url = $1)`, values);
+        AND (rail_checkout_url IS NULL OR rail_checkout_url = $1)`,
+      values,
+    );
     return result.rowCount === 1;
   }
 
@@ -4006,7 +4020,9 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
           ? null
           : String(row.rail_reference),
       ...(row.rail_checkout_url == null ? {} : { railCheckoutUrl: String(row.rail_checkout_url) }),
-      ...(row.rail_provider_reference == null ? {} : { railProviderReference: String(row.rail_provider_reference) }),
+      ...(row.rail_provider_reference == null
+        ? {}
+        : { railProviderReference: String(row.rail_provider_reference) }),
       stellarTransactionHash:
         row.stellar_transaction_hash === null || row.stellar_transaction_hash === undefined
           ? null

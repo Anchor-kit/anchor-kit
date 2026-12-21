@@ -19,28 +19,58 @@ describe('initiateRailPayment', () => {
   it('stores a secure checkout and resumes it without calling the provider again', async () => {
     let stored = { ...transaction };
     const save = vi.fn(async (input: { checkoutUrl: string; providerReference?: string }) => {
-      stored = { ...stored, railCheckoutUrl: input.checkoutUrl, railProviderReference: input.providerReference };
+      stored = {
+        ...stored,
+        railCheckoutUrl: input.checkoutUrl,
+        railProviderReference: input.providerReference,
+      };
       return true;
     });
     const database = {
       getInteractiveTransactionById: async () => stored,
-      setInteractiveTransactionRailPayment: async (input: { railReference: string; amountIn: string; currency: string }) => {
+      setInteractiveTransactionRailPayment: async (input: {
+        railReference: string;
+        amountIn: string;
+        currency: string;
+      }) => {
         stored = { ...stored, ...input };
         return true;
       },
       setInteractiveTransactionRailCheckout: save,
     };
-    const initiate = vi.fn(async () => ({ supported: true as const, value: {
-      operationId: 'deposit:mock:transaction-1', provider: 'mock', reference: 'mock:anchor-transaction-1',
-      amount: { amount: '2500', currency: 'NGN' }, status: 'pending' as const,
-      checkoutUrl: 'https://checkout.example/pay', providerReference: 'provider-1',
-    } }));
+    const initiate = vi.fn(async () => ({
+      supported: true as const,
+      value: {
+        operationId: 'deposit:mock:transaction-1',
+        provider: 'mock',
+        reference: 'mock:anchor-transaction-1',
+        amount: { amount: '2500', currency: 'NGN' },
+        status: 'pending' as const,
+        checkoutUrl: 'https://checkout.example/pay',
+        providerReference: 'provider-1',
+      },
+    }));
     const unsupported = async () => ({ supported: false as const, reason: 'Unsupported' });
     const adapter: PaymentRailAdapter = {
-      provider: 'mock', capabilities: { initiation: true, eventVerification: false, statusLookup: false, recovery: false },
-      initiate, verifyEvent: unsupported, getStatus: unsupported, recover: unsupported,
+      provider: 'mock',
+      capabilities: {
+        initiation: true,
+        eventVerification: false,
+        statusLookup: false,
+        recovery: false,
+      },
+      initiate,
+      verifyEvent: unsupported,
+      getStatus: unsupported,
+      recover: unsupported,
     };
-    const input = { database, adapter, transactionId: transaction.id, amount: '2500', currency: 'ngn' };
+    const input = {
+      database,
+      adapter,
+      transactionId: transaction.id,
+      amount: '2500',
+      currency: 'ngn',
+    };
     const first = await initiateRailPayment(input);
     expect(await initiateRailPayment(input)).toEqual(first);
     expect(initiate).toHaveBeenCalledTimes(1);

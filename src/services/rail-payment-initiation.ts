@@ -29,7 +29,12 @@ function isSecureCheckoutUrl(value: string): boolean {
 /** Persist expected fiat values and a stable transaction reference before calling the rail. */
 export async function initiateRailPayment(input: {
   database: Pick<DatabaseAdapter, 'getInteractiveTransactionById'> &
-    Partial<Pick<DatabaseAdapter, 'setInteractiveTransactionRailPayment' | 'setInteractiveTransactionRailCheckout'>>;
+    Partial<
+      Pick<
+        DatabaseAdapter,
+        'setInteractiveTransactionRailPayment' | 'setInteractiveTransactionRailCheckout'
+      >
+    >;
   adapter: PaymentRailAdapter;
   transactionId: string;
   amount: string;
@@ -69,14 +74,24 @@ export async function initiateRailPayment(input: {
   });
   if (!prepared) throw new RailPaymentInitiationError('transaction_conflict');
   if (transaction.railCheckoutUrl) {
-    if (transaction.railReference !== reference || transaction.amountIn !== amount ||
-      transaction.currency !== currency || !isSecureCheckoutUrl(transaction.railCheckoutUrl)) {
+    if (
+      transaction.railReference !== reference ||
+      transaction.amountIn !== amount ||
+      transaction.currency !== currency ||
+      !isSecureCheckoutUrl(transaction.railCheckoutUrl)
+    ) {
       throw new RailPaymentInitiationError('transaction_conflict');
     }
     return {
-      operationId, provider: input.adapter.provider, reference,
-      amount: { amount, currency }, status: 'pending', checkoutUrl: transaction.railCheckoutUrl,
-      ...(transaction.railProviderReference ? { providerReference: transaction.railProviderReference } : {}),
+      operationId,
+      provider: input.adapter.provider,
+      reference,
+      amount: { amount, currency },
+      status: 'pending',
+      checkoutUrl: transaction.railCheckoutUrl,
+      ...(transaction.railProviderReference
+        ? { providerReference: transaction.railProviderReference }
+        : {}),
     };
   }
 
@@ -110,7 +125,9 @@ export async function initiateRailPayment(input: {
       throw new RailPaymentInitiationError('provider_unavailable');
     }
     const saved = await input.database.setInteractiveTransactionRailCheckout({
-      transactionId: transaction.id, railReference: reference, checkoutUrl: operation.checkoutUrl,
+      transactionId: transaction.id,
+      railReference: reference,
+      checkoutUrl: operation.checkoutUrl,
       ...(operation.providerReference ? { providerReference: operation.providerReference } : {}),
     });
     if (!saved) throw new RailPaymentInitiationError('transaction_conflict');
