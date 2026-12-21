@@ -117,6 +117,7 @@ describe('versioned database migrations', () => {
         { name: 'core:007-stellar-sequence-leases' },
         { name: 'core:008-stellar-sequence-operations' },
         { name: 'core:009-interactive-sessions' },
+        { name: 'core:010-transaction-transition-audit' },
       ]);
       expect(
         database

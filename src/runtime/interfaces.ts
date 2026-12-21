@@ -123,6 +123,16 @@ export interface InteractiveTransactionRecord {
   updatedAt: string;
 }
 
+export interface TransactionTransitionAudit {
+  eventId: string;
+  transactionId: string;
+  operationId: string;
+  oldStatus: TransactionStatus;
+  newStatus: TransactionStatus;
+  reason: string;
+  occurredAt: string;
+}
+
 export interface InteractiveSessionRecord {
   id: string;
   account: string;
@@ -417,6 +427,11 @@ export interface DatabaseAdapter extends SettlementLeaseAdapter, StellarSequence
     status: TransactionStatus;
     amount?: string;
   }): Promise<TransactionTransitionResult>;
+  listUndeliveredTransactionTransitions?(
+    pluginId: string,
+    limit: number,
+  ): Promise<TransactionTransitionAudit[]>;
+  markTransactionTransitionDelivered?(eventId: string, pluginId: string): Promise<void>;
 
   insertOrGetCustomer(input: Omit<Customer, 'created_at'>): Promise<Customer>;
   getCustomerByAccountId(accountId: string): Promise<Customer | null>;
