@@ -32,6 +32,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
