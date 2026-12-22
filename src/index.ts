@@ -11,6 +11,8 @@ export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/fa
 export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
 export { LocalKeypairSigner } from './services/stellar-signer.ts';
 export { serializeRefunds } from './services/refund-serialization.ts';
@@ -23,8 +25,10 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
-export { getReadinessDiagnostic } from './services/readiness-diagnostics.ts';
-export type { ReadinessCause } from './services/readiness-diagnostics.ts';
+export type {
+  MigrationDiagnostic,
+  MigrationDiagnosticSink,
+} from './services/migration-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
@@ -37,6 +41,8 @@ export type {
 } from './services/stellar-submission-recovery.ts';
 export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export { createKycReviewRecord } from './services/kyc-review-record.ts';
+export type { KycReviewRecord } from './services/kyc-review-record.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
@@ -121,3 +127,5 @@ export type {
 
 export { createInteractiveInitiationResponse } from './core/sep24/interactive-response.ts';
 export type { InteractiveInitiationResponse } from './core/sep24/interactive-response.ts';
+export { getReadinessDiagnostic } from './services/readiness-diagnostics.ts';
+export type { ReadinessCause } from './services/readiness-diagnostics.ts';

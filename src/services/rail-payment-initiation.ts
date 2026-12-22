@@ -17,6 +17,23 @@ export class RailPaymentInitiationError extends Error {
   }
 }
 
+function equalRailAmounts(expected: string, actual: string): boolean {
+  if (
+    typeof expected !== 'string' ||
+    typeof actual !== 'string' ||
+    expected.length > 128 ||
+    actual.length > 128 ||
+    !/^\d+(?:\.\d+)?$/.test(expected) ||
+    !/^\d+(?:\.\d+)?$/.test(actual)
+  )
+    return false;
+  try {
+    return new Big(expected).gt(0) && new Big(expected).eq(actual);
+  } catch {
+    return false;
+  }
+}
+
 /** Persist expected fiat values and a stable transaction reference before calling the rail. */
 export async function initiateRailPayment(input: {
   database: Pick<DatabaseAdapter, 'getInteractiveTransactionById'> &
@@ -77,7 +94,7 @@ export async function initiateRailPayment(input: {
     operation.operationId !== operationId ||
     operation.provider !== input.adapter.provider ||
     operation.reference !== reference ||
-    operation.amount.amount !== amount ||
+    !equalRailAmounts(amount, operation.amount.amount) ||
     operation.amount.currency !== currency
   ) {
     throw new RailPaymentInitiationError('provider_mismatch');
