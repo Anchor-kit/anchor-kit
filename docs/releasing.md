@@ -1,5 +1,13 @@
 # Release preflight
 
+Check the intended tag locally without publishing:
+
+```sh
+npm run release:preflight -- --tag v0.0.4-beta
+```
+
+The command exits with an error when the tag differs from the package version.
+
 Use this guide before creating a GitHub Release for the public npm package
 `anchor-kit`. It verifies that npm will trust the intended repository and workflow;
 it does not publish a package, create a test version, or require anyone to display a
@@ -135,3 +143,15 @@ settings have already been configured.
 Run `bun test tests/publish-workflow.test.ts`. The check passes when a `published` release in
 `Anchor-kit/anchor-kit` satisfies the exact repository guard and unrelated repository identities
 are rejected.
+
+### Compatibility notes
+
+When changing a public export, route shape or persisted schema, add a release
+note with the previous behavior, new behavior, affected caller and upgrade
+check. Include the migration steps when stored data changes.
+
+Example
+
+- Route: `GET /health` previously supported GET only in the Allow header. HEAD is now advertised too.
+- Caller: uptime probes using HEAD.
+- Upgrade check: send HEAD and confirm a 200 response with no body.
