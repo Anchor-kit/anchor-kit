@@ -1,0 +1,24 @@
+name: anchor-kit-rehearsal
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: anchor
+      POSTGRES_PASSWORD: anchor
+      POSTGRES_DB: anchor_kit_rehearsal
+    ports:
+      - '${ANCHOR_REHEARSAL_DB_PORT:-5433}:5432'
+    volumes:
+      - anchor-kit-rehearsal-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U anchor -d anchor_kit_rehearsal']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  anchor-kit-rehearsal-pgdata:
+    name: anchor-kit-rehearsal-pgdata
