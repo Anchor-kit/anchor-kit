@@ -32,6 +32,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
