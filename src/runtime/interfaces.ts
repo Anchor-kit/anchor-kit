@@ -664,7 +664,7 @@ export type StellarNetworkResult<T> =
   | { status: 'not_found' }
   | {
       status: 'unavailable';
-      reason: 'network' | 'timeout' | 'invalid_response' | 'network_mismatch';
+      reason: 'network' | 'timeout' | 'invalid_response' | 'network_mismatch' | 'rate_limited';
     };
 
 export interface StellarNetworkClient {

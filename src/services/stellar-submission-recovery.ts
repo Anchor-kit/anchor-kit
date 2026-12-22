@@ -11,7 +11,13 @@ export type StellarSubmissionRecoveryResult =
   | {
       outcome: 'pending';
       hash: string;
-      reason: 'not_found' | 'network' | 'timeout' | 'invalid_response' | 'network_mismatch';
+      reason:
+        | 'not_found'
+        | 'network'
+        | 'timeout'
+        | 'invalid_response'
+        | 'network_mismatch'
+        | 'rate_limited';
     };
 
 export type PersistedStellarSubmissionRecoveryResult =

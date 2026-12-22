@@ -63,6 +63,7 @@ export class HorizonNetworkClient implements StellarNetworkClient {
         signal: controller.signal,
         redirect: 'error',
       });
+      if (root.status === 429) return { status: 'unavailable', reason: 'rate_limited' };
       if (!root.ok) return { status: 'unavailable', reason: 'network' };
       const rootBody: unknown = await root.json();
       if (!isRecord(rootBody) || typeof rootBody.network_passphrase !== 'string')
@@ -73,6 +74,7 @@ export class HorizonNetworkClient implements StellarNetworkClient {
         signal: controller.signal,
         redirect: 'error',
       });
+      if (response.status === 429) return { status: 'unavailable', reason: 'rate_limited' };
       if (response.status === 404) return { status: 'not_found' };
       if (!response.ok) return { status: 'unavailable', reason: 'network' };
       const value: unknown = await response.json();

@@ -222,3 +222,13 @@ describe('HorizonNetworkClient', () => {
     );
   });
 });
+
+it('distinguishes rate limiting from a missing resource', async () => {
+  const fetcher = mock(async (input: string | URL | Request) =>
+    input.toString() === config.horizonUrl ? root() : new Response(null, { status: 429 }),
+  );
+  expect(await new HorizonNetworkClient(config, fetcher).getAccount(account)).toEqual({
+    status: 'unavailable',
+    reason: 'rate_limited',
+  });
+});
