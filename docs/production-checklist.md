@@ -72,6 +72,24 @@ define host alerts for the deposit backlog.
 
 ---
 
+# Paystack lookup timing
+
+Hosts can record lookup duration with a fixed set of outcome labels:
+
+```ts
+await measurePaystackStatus(
+  { operationId, reference },
+  {
+    secretKey,
+    now: () => performance.now(),
+    observe: (durationMs, outcome) => lookupDuration.observe({ outcome }, durationMs),
+  },
+);
+```
+
+Import `measurePaystackStatus` from `anchor-kit`. The outcomes are `success`,
+`failure` and `timeout`. The host supplies the clock and metrics recorder.
+
 ## 5. Proxy Trust & Network Ingress
 
 - [ ] **Reverse Proxy Trust (`framework.rateLimit.trustForwardedFor`)**
