@@ -4,6 +4,13 @@ This checklist guides an anchor host through reviewing, hardening, and verifying
 
 ---
 
+# Readiness diagnostics
+
+Hosts can call `getReadinessDiagnostic(database, isReady)` to distinguish
+`lifecycle`, `probe_unavailable`, `probe_failed` and `probe_timeout` from `ready`.
+The public `/ready` response remains a status only. Database errors are not
+included in the diagnostic.
+
 ## 1. Network Selection & Horizon Connectivity
 
 - [ ] **Target Network Selection (`network.network`)**  

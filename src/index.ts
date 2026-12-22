@@ -131,3 +131,5 @@ export type {
 
 export { createInteractiveInitiationResponse } from './core/sep24/interactive-response.ts';
 export type { InteractiveInitiationResponse } from './core/sep24/interactive-response.ts';
+export { getReadinessDiagnostic } from './services/readiness-diagnostics.ts';
+export type { ReadinessCause } from './services/readiness-diagnostics.ts';
