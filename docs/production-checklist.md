@@ -50,6 +50,11 @@ This checklist guides an anchor host through reviewing, hardening, and verifying
 
 ---
 
+# Deposit reconciliation
+
+Use the [reconciliation metrics guide](deposit-reconciliation-metrics.md) to
+define host alerts for the deposit backlog.
+
 ## 4. Webhook Verification & Delivery Integrity
 
 - [ ] **Signature Verification Enabled (`security.verifyWebhookSignatures`)**  
