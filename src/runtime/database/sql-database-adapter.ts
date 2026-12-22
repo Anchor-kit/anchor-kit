@@ -27,6 +27,7 @@ import type { FrameworkConfig } from '@/types/config.ts';
 import type { SchemaMigration, SchemaMigrationContext } from '@/types/foundation.ts';
 import { installTransitionAudit } from './transition-audit-migration.ts';
 import type { TransactionTransitionAudit } from '@/runtime/interfaces.ts';
+import { reportMigration, type MigrationDiagnosticSink } from '@/services/migration-diagnostics.ts';
 import { isTransactionStatus, type TransactionStatus } from '@/types/transaction-status.ts';
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -825,6 +826,7 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
   constructor(
     databaseConfig: FrameworkConfig['database'],
     migrations: readonly SchemaMigration[] = [],
+    private readonly migrationDiagnostics?: MigrationDiagnosticSink,
   ) {
     this.provider = databaseConfig.provider;
     this.url = databaseConfig.url;
@@ -1183,6 +1185,10 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       }
 
       await transaction.begin();
+      const started = performance.now();
+      const diagnosticId = CORE_MIGRATIONS.some((core) => core.name === migration.name)
+        ? migration.name
+        : 'plugin';
       try {
         if (await transaction.isApplied(migration.name)) {
           applied.add(migration.name);
@@ -1194,7 +1200,9 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
         await transaction.record(migration.name);
         await transaction.commit();
         applied.add(migration.name);
+        reportMigration(this.migrationDiagnostics, diagnosticId, started, 'success');
       } catch (error) {
+        reportMigration(this.migrationDiagnostics, diagnosticId, started, 'failure');
         try {
           await transaction.rollback();
         } catch (rollbackError) {
@@ -4203,6 +4211,7 @@ async function loadSqliteDatabase(path: string): Promise<SqliteLike> {
 export function createSqlDatabaseAdapter(
   databaseConfig: FrameworkConfig['database'],
   migrations: readonly SchemaMigration[] = [],
+  diagnostics?: MigrationDiagnosticSink,
 ): DatabaseAdapter {
   if (String(databaseConfig.provider) === 'mysql') {
     throw new ConfigError('MySQL is not implemented in this MVP. Use postgres or sqlite.');
@@ -4215,7 +4224,7 @@ export function createSqlDatabaseAdapter(
     }
   }
 
-  return new SqlDatabaseAdapter(databaseConfig, migrations);
+  return new SqlDatabaseAdapter(databaseConfig, migrations, diagnostics);
 }
 
 export function makeSqliteDbUrlForTests(): string {
