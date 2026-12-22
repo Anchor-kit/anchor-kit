@@ -19,6 +19,19 @@ The demonstration needs a wallet interoperability check ([#742](https://github.c
 
 Once those pieces are available, record the confirmed testnet transaction hash and the recipient's balance before and after settlement. Repeat delivery of the same rail event and restart the worker; verify that the final lookup still shows one settlement. Keep seeds, authentication tokens, customer data, and other credentials out of the recorded evidence.
 
+## Wallet acceptance receipt
+
+Use this receipt for the [wallet acceptance gate](https://github.com/Anchor-kit/anchor-kit/issues/742).
+Record public test identifiers only. Omit tokens, secrets and customer fields.
+
+- Wallet name and version
+- SDK package version and tarball SHA-256
+- Network and endpoints exercised
+- Challenge signing result
+- Completion notification result
+- Final wallet state observed
+- Acceptance result and evidence location
+
 ## Verify a recipient balance
 
 Capture the balance before the testnet payment, then verify it after the
