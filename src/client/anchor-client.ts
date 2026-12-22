@@ -228,10 +228,11 @@ export class AnchorClient {
     }
     return { type: result.type, url: result.url, id: result.id };
   }
-  async getInteractiveSessionState(token: string, id: string): Promise<InteractiveClientState> {
+  async getInteractiveSessionState(sessionId: string, id: string): Promise<InteractiveClientState> {
+    if (!sessionId || /\s/.test(sessionId)) throw new TypeError('Invalid interactive session ID');
     const url = new URL('transactions/' + encodeURIComponent(id) + '/state', this.transferServer);
     const result = object(
-      await this.request(url, { method: 'GET', headers: { authorization: bearer(token) } }),
+      await this.request(url, { method: 'GET', headers: { 'x-interactive-session': sessionId } }),
     );
     if (
       !result ||

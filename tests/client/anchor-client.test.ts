@@ -138,7 +138,7 @@ it('decodes required field names without retaining customer values', async () =>
     transferServer: 'https://anchor.example/sep24',
     fetch: (async (url: string | URL | Request, init?: RequestInit) => {
       expect(String(url)).toBe('https://anchor.example/sep24/transactions/tx-1/state');
-      expect(init?.headers).toEqual({ authorization: 'Bearer token' });
+      expect(init?.headers).toEqual({ 'x-interactive-session': 'session-id' });
       return Response.json({
         transaction_id: 'tx-1',
         status: 'incomplete',
@@ -148,7 +148,7 @@ it('decodes required field names without retaining customer values', async () =>
       });
     }) as typeof fetch,
   });
-  expect(await client.getInteractiveSessionState('token', 'tx-1')).toEqual({
+  expect(await client.getInteractiveSessionState('session-id', 'tx-1')).toEqual({
     transactionId: 'tx-1',
     status: 'incomplete',
     requiredFields: ['email_address'],
