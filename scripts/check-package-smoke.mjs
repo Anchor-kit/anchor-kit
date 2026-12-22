@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,17 +43,17 @@ function run(command, args, cwd) {
 try {
   const npmCommand = 'npm';
   const bunCommand = 'bun';
-  const packOutput = run(
+  run(
     npmCommand,
-    ['pack', '--json', '--ignore-scripts', '--pack-destination', temporaryDirectory],
+    ['pack', '--ignore-scripts', '--pack-destination', temporaryDirectory],
     repositoryRoot,
   );
-  const [packResult] = JSON.parse(packOutput);
-  if (!packResult?.filename) {
-    throw new Error('npm pack did not report a tarball filename');
+  const tarballs = readdirSync(temporaryDirectory).filter((name) => name.endsWith('.tgz'));
+  if (tarballs.length !== 1) {
+    throw new Error('Expected npm pack to create exactly one tarball');
   }
 
-  const tarballPath = join(temporaryDirectory, packResult.filename);
+  const tarballPath = join(temporaryDirectory, tarballs[0]);
   run(bunCommand, ['add', tarballPath], consumerDirectory);
 
   const smokeFile = join(consumerDirectory, 'smoke.mjs');
@@ -63,7 +63,7 @@ try {
 
 const anchor = createAnchor({
   network: { network: 'testnet' },
-  server: { interactiveDomain: 'https://anchor.example.test' },
+  server: { homeDomain: 'anchor.example.test', interactiveDomain: 'https://anchor.example.test' },
   security: {
     sep10SigningKey: 'SAAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQCAIBAEAQC5MY',
     interactiveJwtSecret: 'consumer-smoke-test-jwt-secret',
