@@ -116,6 +116,8 @@ export interface InteractiveTransactionRecord {
   amountFee?: string | null;
   currency?: string | null;
   railReference?: string | null;
+  railCheckoutUrl?: string | null;
+  railProviderReference?: string | null;
   stellarTransactionHash?: string | null;
   stellarSignedXdr?: string | null;
   status: TransactionStatus;
@@ -381,6 +383,13 @@ export interface DatabaseAdapter extends SettlementLeaseAdapter, StellarSequence
     railReference: string;
     amountIn: string;
     currency: string;
+  }): Promise<boolean>;
+  /** Store a validated checkout for the prepared rail payment. */
+  setInteractiveTransactionRailCheckout?(input: {
+    transactionId: string;
+    railReference: string;
+    checkoutUrl: string;
+    providerReference?: string;
   }): Promise<boolean>;
   /** Persist the signed envelope and its network-specific hash before submit. */
   persistSignedStellarTransaction?(input: {

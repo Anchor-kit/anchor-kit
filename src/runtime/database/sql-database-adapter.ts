@@ -572,6 +572,13 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
     },
   },
   { name: 'core:011-transaction-transition-audit', up: installTransitionAudit },
+  {
+    name: 'core:012-rail-checkout',
+    async up({ execute }) {
+      await execute('ALTER TABLE interactive_transactions ADD COLUMN rail_checkout_url TEXT');
+      await execute('ALTER TABLE interactive_transactions ADD COLUMN rail_provider_reference TEXT');
+    },
+  },
 ];
 
 function nowIso(): string {
@@ -1733,6 +1740,45 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       [input.railReference, input.amountIn, input.currency, updatedAt, input.transactionId],
     );
     return result.rows.length === 1;
+  }
+
+  public async setInteractiveTransactionRailCheckout(input: {
+    transactionId: string;
+    railReference: string;
+    checkoutUrl: string;
+    providerReference?: string;
+  }): Promise<boolean> {
+    const url = new URL(input.checkoutUrl);
+    if (url.protocol !== 'https:' || url.username || url.password) {
+      throw new ConfigError('A secure checkout URL is required');
+    }
+    const values = [
+      input.checkoutUrl,
+      input.providerReference ?? null,
+      nowIso(),
+      input.transactionId,
+      input.railReference,
+    ];
+    if (this.sqlite) {
+      return (
+        this.sqlite
+          .prepare(
+            `UPDATE interactive_transactions
+        SET rail_checkout_url = ?, rail_provider_reference = ?, updated_at = ?
+        WHERE id = ? AND rail_reference = ? AND status = 'incomplete' AND kind = 'deposit'
+          AND (rail_checkout_url IS NULL OR rail_checkout_url = ?)`,
+          )
+          .run(...values, input.checkoutUrl).changes === 1
+      );
+    }
+    const result = await this.requirePostgres().query(
+      `UPDATE interactive_transactions
+      SET rail_checkout_url = $1, rail_provider_reference = $2, updated_at = $3
+      WHERE id = $4 AND rail_reference = $5 AND status = 'incomplete' AND kind = 'deposit'
+        AND (rail_checkout_url IS NULL OR rail_checkout_url = $1)`,
+      values,
+    );
+    return result.rowCount === 1;
   }
 
   public async persistSignedStellarTransaction(input: {
@@ -4074,6 +4120,10 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
         row.rail_reference === null || row.rail_reference === undefined
           ? null
           : String(row.rail_reference),
+      ...(row.rail_checkout_url == null ? {} : { railCheckoutUrl: String(row.rail_checkout_url) }),
+      ...(row.rail_provider_reference == null
+        ? {}
+        : { railProviderReference: String(row.rail_provider_reference) }),
       stellarTransactionHash:
         row.stellar_transaction_hash === null || row.stellar_transaction_hash === undefined
           ? null

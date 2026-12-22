@@ -107,7 +107,7 @@ describe('Concurrent database migrations (#600)', () => {
 
     expect(
       client.queries.filter((query) => query.sql.startsWith('INSERT INTO anchor_kit_migrations')),
-    ).toHaveLength(11);
+    ).toHaveLength(12);
     expect(client.maxInFlight).toBe(1);
   });
 
@@ -124,7 +124,7 @@ describe('Concurrent database migrations (#600)', () => {
     expect(results).toEqual([undefined, undefined, undefined, undefined, undefined]);
     expect(
       client.queries.filter((query) => query.sql.startsWith('INSERT INTO anchor_kit_migrations')),
-    ).toHaveLength(11);
+    ).toHaveLength(12);
   });
 
   it('serializes SQLite migration calls into a single sequence', async () => {
@@ -153,6 +153,7 @@ describe('Concurrent database migrations (#600)', () => {
         'core:009-interactive-sessions',
         'core:010-settlement-retry-eligibility',
         'core:011-transaction-transition-audit',
+        'core:012-rail-checkout',
       ]);
 
       // The schema is usable after the shared migration.
@@ -210,7 +211,7 @@ describe('Concurrent database migrations (#600)', () => {
     await expect(adapter.migrate()).resolves.toBeUndefined();
     expect(
       client.queries.filter((query) => query.sql.startsWith('INSERT INTO anchor_kit_migrations')),
-    ).toHaveLength(11);
+    ).toHaveLength(12);
   });
 
   it('lets a fresh caller retry once the in-flight migration has settled', async () => {
@@ -229,7 +230,7 @@ describe('Concurrent database migrations (#600)', () => {
     await adapter.migrate();
     expect(
       client.queries.filter((query) => query.sql.startsWith('INSERT INTO anchor_kit_migrations')),
-    ).toHaveLength(11);
+    ).toHaveLength(12);
     expect(
       client.queries.filter((query) =>
         query.sql.startsWith('SELECT name FROM anchor_kit_migrations'),

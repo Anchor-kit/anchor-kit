@@ -119,6 +119,7 @@ describe('versioned database migrations', () => {
         { name: 'core:009-interactive-sessions' },
         { name: 'core:010-settlement-retry-eligibility' },
         { name: 'core:011-transaction-transition-audit' },
+        { name: 'core:012-rail-checkout' },
       ]);
       expect(
         database
