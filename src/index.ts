@@ -42,6 +42,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { SettlementWorker } from './runtime/settlement/settlement-worker.ts';
+export type { SettlementWorkerOptions } from './runtime/settlement/settlement-worker.ts';
 export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export { createKycReviewRecord } from './services/kyc-review-record.ts';
