@@ -17,7 +17,7 @@ If no `good first issue` is open, feel free to open a new issue describing what 
 
 To get started, you'll need the following installed:
 
-- [Bun](https://bun.sh/) (v1.0.0 or later)
+- [Bun](https://bun.sh/) (v1.4.4 for CI and releases)
 - [Git](https://git-scm.com/)
 
 ### 1. Clone the repository
@@ -238,3 +238,9 @@ cannot verify ownership. Existing processing jobs without lease metadata need
 operator reconciliation before they can be retried. A lease cannot stop a
 worker that continues after expiry; external payment operations also need an
 idempotency or fencing mechanism.
+
+### Updating Bun
+
+Update the Bun version in both CI and publish workflows together. Run
+`bun install --frozen-lockfile`, `bun test`, `bun run build`, and
+`bun run check:package-smoke` with the new version before merging.

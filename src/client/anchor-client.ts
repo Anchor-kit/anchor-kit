@@ -32,6 +32,12 @@ export interface InteractiveResponse {
 export interface TransactionResponse {
   transaction: { id: string; status: string; kind?: 'deposit' | 'withdrawal' };
 }
+export interface InteractiveClientState {
+  transactionId: string;
+  status: string;
+  requiredFields: string[];
+  permittedActions: string[];
+}
 export interface AnchorClientOptions {
   /** Full SEP-10 WEB_AUTH_ENDPOINT URL. */
   authEndpoint: string;
@@ -221,6 +227,29 @@ export class AnchorClient {
       throw new AnchorClientError('invalid_response');
     }
     return { type: result.type, url: result.url, id: result.id };
+  }
+  async getInteractiveSessionState(sessionId: string, id: string): Promise<InteractiveClientState> {
+    if (!sessionId || /\s/.test(sessionId)) throw new TypeError('Invalid interactive session ID');
+    const url = new URL('transactions/' + encodeURIComponent(id) + '/state', this.transferServer);
+    const result = object(
+      await this.request(url, { method: 'GET', headers: { 'x-interactive-session': sessionId } }),
+    );
+    if (
+      !result ||
+      result.transaction_id !== id ||
+      !nonempty(result.status) ||
+      !Array.isArray(result.required_fields) ||
+      !result.required_fields.every(nonempty) ||
+      !Array.isArray(result.permitted_actions) ||
+      !result.permitted_actions.every(nonempty)
+    )
+      throw new AnchorClientError('invalid_response');
+    return {
+      transactionId: id,
+      status: result.status,
+      requiredFields: [...result.required_fields],
+      permittedActions: [...result.permitted_actions],
+    };
   }
   async getTransaction(token: string, id: string): Promise<TransactionResponse> {
     const url = new URL('transaction', this.transferServer);
