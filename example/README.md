@@ -18,6 +18,21 @@ bun run example/express-app.ts
 
 Server starts on `http://localhost:3000` by default.
 
+## Local rehearsal database
+
+The repository `compose.yaml` provides a dedicated PostgreSQL service for the
+installed SDK rehearsal. Use it as the example database with:
+
+```sh
+export DATABASE_URL=postgres://anchor:anchor@127.0.0.1:5433/anchor_kit_rehearsal
+export WATCHERS_ENABLED=false
+bun run example/express-app.ts
+```
+
+See [Bun deployment status](../docs/bun-deployment-status.md) for the Compose
+setup and migration commands. Keep watchers disabled for local database-only
+rehearsals so the app does not create Stellar traffic.
+
 ## Environment variables
 
 All variables are optional. When unset the listed default applies.
