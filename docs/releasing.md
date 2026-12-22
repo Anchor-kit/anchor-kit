@@ -11,6 +11,10 @@ The command exits with an error when the tag differs from the package version.
 The publish workflow packs once, checks the tarball contents and records its
 SHA256. It verifies that checksum again before publishing the same file.
 
+The packed consumer checks strict declarations with stable TypeScript 5.8.3
+and 5.9.3. Both fall within the package's TypeScript 5 development policy.
+Run `bun run check:package-consumer` after building to repeat the checks.
+
 Use this guide before creating a GitHub Release for the public npm package
 `anchor-kit`. It verifies that npm will trust the intended repository and workflow;
 it does not publish a package, create a test version, or require anyone to display a
