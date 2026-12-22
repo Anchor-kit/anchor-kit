@@ -1,5 +1,14 @@
 # Product review evidence
 
+Run the offline gates and write their result manifest with:
+
+```sh
+bun run check:offline-acceptance
+```
+
+The manifest records failed and skipped gates. Packed consumer, live database
+and testnet checks require separate opt-in runs.
+
 Review date: 2026-11-25. This review checks the implementation and acceptance gates recorded in `ROADMAP.md` and `docs/implementation-status.md`. Closing an implementation issue is not evidence that the complete anchor product path is available.
 
 ## Executed checks
