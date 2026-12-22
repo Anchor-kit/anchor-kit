@@ -59,6 +59,7 @@ try {
       }, { databaseAdapter: database });
 
       await anchor.init();
+      await anchor.startBackgroundJobs();
       const app = express();
       app.use(anchor.getExpressRouter());
       const server = app.listen(0, '127.0.0.1');
