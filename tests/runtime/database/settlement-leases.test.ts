@@ -65,6 +65,9 @@ async function exerciseLeases(
   expect(next!.attempt).toBe(2);
   expect(next!.token).not.toBe(original.token);
   expect(
+    await first.heartbeatSettlementJob({ operationId, token: original.token, durationMs: 60000 }),
+  ).toBe(false);
+  expect(
     await first.finishSettlementJob({ operationId, token: original.token, status: 'completed' }),
   ).toBe(false);
   await expect(
