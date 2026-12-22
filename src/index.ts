@@ -11,6 +11,8 @@ export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/fa
 export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
 export { LocalKeypairSigner } from './services/stellar-signer.ts';
 export { serializeRefunds } from './services/refund-serialization.ts';
