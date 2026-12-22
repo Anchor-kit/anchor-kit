@@ -100,6 +100,11 @@ This checklist guides an anchor host through reviewing, hardening, and verifying
 
 ---
 
+# Stalled settlement
+
+Use the [stalled settlement runbook](stalled-settlement-runbook.md) to inspect
+lease ownership and reconcile the persisted testnet hash.
+
 ## 7. Unsupported & Deferred Capabilities
 
 The following capabilities are **not supported for production reliance** in the current SDK version. Hosts must handle these responsibilities externally or track their corresponding roadmap acceptance gates:
@@ -114,7 +119,8 @@ The following capabilities are **not supported for production reliance** in the 
 | **Logging & Monitoring Integrations**      | `framework.logging` and `framework.monitoring` are planned type declarations only; runtime does not emit structured logs or OTLP metrics.                                 | Instrument logging, Sentry, and Prometheus / OpenTelemetry at the host Express application level.                                                                                                                                                  | [Configuration Reference: Logging & Monitoring](configuration-reference.md#logging-planned)   |
 | **SEP-1 TOML & Full Protocol Conformance** | SDK serves service endpoints at `/.well-known/stellar.toml`, but does not host full institutional TOML metadata or complete protocol engines for SEP-6 / SEP-31 / SEP-38. | Host must maintain official `stellar.toml` metadata file on public web root.                                                                                                                                                                       | [Acceptance Gate 2: Interoperable Deposit](../ROADMAP.md#next-acceptance-gates)               |
 
-# Stalled settlement
+# Settlement backlog age
 
-Use the [stalled settlement runbook](stalled-settlement-runbook.md) to inspect
-lease ownership and reconcile the persisted testnet hash.
+Sample `example/settlement-age.ts` on a host polling interval. It reports zero
+for an empty queue and the oldest claimable job's age in seconds otherwise.
+Alert on a sustained increase; a failed poll should be recorded separately.
