@@ -1,3 +1,4 @@
+import { paystackAmountFromSubunits } from './paystack-amount.ts';
 import type { PaymentRailOperation, PaymentRailStatus } from '@/types/transaction.ts';
 import { validatePaystackReference } from './paystack-inputs.ts';
 
@@ -47,6 +48,8 @@ export async function getPaystackTestStatus(
   ) {
     throw new Error('Invalid Paystack transaction data');
   }
+  const amount = paystackAmountFromSubunits(data.amount, data.currency);
+  if (amount === null) throw new Error('Invalid Paystack transaction amount units');
   const status: PaymentRailStatus =
     data.status === 'success'
       ? 'succeeded'
@@ -63,10 +66,7 @@ export async function getPaystackTestStatus(
     provider: 'paystack',
     reference: input.reference,
     amount: {
-      amount:
-        data.currency === 'XOF'
-          ? String(Math.floor(data.amount / 100))
-          : `${Math.floor(data.amount / 100)}.${String(data.amount % 100).padStart(2, '0')}`,
+      amount,
       currency: data.currency,
     },
     status,

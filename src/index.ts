@@ -10,6 +10,8 @@ export * from './types';
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
 export { LocalKeypairSigner } from './services/stellar-signer.ts';
 export { serializeRefunds } from './services/refund-serialization.ts';
@@ -32,8 +34,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
-export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
-export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
