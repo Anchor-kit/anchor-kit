@@ -32,6 +32,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { SettlementWorker } from './runtime/settlement/settlement-worker.ts';
+export type { SettlementWorkerOptions } from './runtime/settlement/settlement-worker.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
