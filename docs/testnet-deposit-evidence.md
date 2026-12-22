@@ -31,3 +31,21 @@ Record public test identifiers only. Omit tokens, secrets and customer fields.
 - Completion notification result
 - Final wallet state observed
 - Acceptance result and evidence location
+
+## Verify a recipient balance
+
+Capture the balance before the testnet payment, then verify it after the
+transaction is confirmed. These commands only read Horizon. Use `XLM -` for
+the native asset or supply the asset code and issuer public key.
+
+```sh
+bun scripts/verify-testnet-balance.ts capture RECIPIENT USD ISSUER before.json
+bun scripts/verify-testnet-balance.ts verify RECIPIENT USD ISSUER evidence.json before.json TX_HASH
+```
+
+The verifier checks the payment destination and asset, the transaction ledger,
+and the exact balance change. The final evidence contains hashes of the account
+identifiers. Store the capture securely and remove it when finished.
+
+Run `bun test tests/runtime/testnet-balance-evidence.test.ts` to check the
+recorded response fixtures.
