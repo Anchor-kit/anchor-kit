@@ -8,6 +8,7 @@
 export * from './types';
 
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
+export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
@@ -22,6 +23,10 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
+export type {
+  MigrationDiagnostic,
+  MigrationDiagnosticSink,
+} from './services/migration-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
@@ -32,6 +37,8 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {

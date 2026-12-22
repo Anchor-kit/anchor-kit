@@ -25,6 +25,7 @@ import { getAllowedNextTransactionStatuses } from '@/types/transaction-status.ts
 import Big from 'big.js';
 import type { FrameworkConfig } from '@/types/config.ts';
 import type { SchemaMigration, SchemaMigrationContext } from '@/types/foundation.ts';
+import { reportMigration, type MigrationDiagnosticSink } from '@/services/migration-diagnostics.ts';
 import { isTransactionStatus, type TransactionStatus } from '@/types/transaction-status.ts';
 import type { Database } from 'bun:sqlite';
 import { randomUUID } from 'node:crypto';
@@ -413,6 +414,16 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
         if (!(await hasColumn('settlement_jobs', name))) {
           await execute(`ALTER TABLE settlement_jobs ADD COLUMN ${name} ${type}`);
         }
+      }
+    },
+  },
+  {
+    name: 'core:010-settlement-retry-eligibility',
+    async up({ dialect, execute, hasColumn }) {
+      if (!(await hasColumn('settlement_jobs', 'eligible_at'))) {
+        await execute(
+          `ALTER TABLE settlement_jobs ADD COLUMN eligible_at ${dialect === 'sqlite' ? 'TEXT' : 'TIMESTAMPTZ'}`,
+        );
       }
     },
   },
@@ -812,6 +823,7 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
   constructor(
     databaseConfig: FrameworkConfig['database'],
     migrations: readonly SchemaMigration[] = [],
+    private readonly migrationDiagnostics?: MigrationDiagnosticSink,
   ) {
     this.provider = databaseConfig.provider;
     this.url = databaseConfig.url;
@@ -1170,6 +1182,10 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       }
 
       await transaction.begin();
+      const started = performance.now();
+      const diagnosticId = CORE_MIGRATIONS.some((core) => core.name === migration.name)
+        ? migration.name
+        : 'plugin';
       try {
         if (await transaction.isApplied(migration.name)) {
           applied.add(migration.name);
@@ -1181,7 +1197,9 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
         await transaction.record(migration.name);
         await transaction.commit();
         applied.add(migration.name);
+        reportMigration(this.migrationDiagnostics, diagnosticId, started, 'success');
       } catch (error) {
+        reportMigration(this.migrationDiagnostics, diagnosticId, started, 'failure');
         try {
           await transaction.rollback();
         } catch (rollbackError) {
@@ -3221,7 +3239,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     if (this.sqlite) {
       const rows = this.sqlite
         .prepare(
-          `SELECT * FROM settlement_jobs WHERE status = 'pending' OR
+          `SELECT * FROM settlement_jobs WHERE (status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) OR
         (status = 'processing' AND lease_expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         ORDER BY created_at ASC, operation_id ASC LIMIT ?`,
         )
@@ -3229,7 +3248,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       return rows.map((row) => this.mapSettlementJobRow(row));
     }
     const result = await this.requirePostgres().query<Record<string, unknown>>(
-      `SELECT * FROM settlement_jobs WHERE status = 'pending' OR
+      `SELECT * FROM settlement_jobs WHERE (status = 'pending' AND
+      (eligible_at IS NULL OR eligible_at <= clock_timestamp())) OR
       (status = 'processing' AND lease_expires_at <= clock_timestamp())
       ORDER BY created_at ASC, operation_id ASC LIMIT $1`,
       [limit],
@@ -3251,7 +3271,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
           `UPDATE settlement_jobs SET status = 'processing', lease_owner = ?, lease_token = ?,
         lease_expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+' || ? || ' seconds'),
         lease_attempt = lease_attempt + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-        WHERE operation_id = ? AND (status = 'pending' OR (status = 'processing' AND
+        WHERE operation_id = ? AND ((status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) OR (status = 'processing' AND
         lease_expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) RETURNING *`,
         )
         .get(input.owner, token, input.durationMs / 1000, input.operationId) as Record<
@@ -3262,7 +3283,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       const result = await this.requirePostgres().query<Record<string, unknown>>(
         `UPDATE settlement_jobs SET status = 'processing', lease_owner = $1, lease_token = $2,
         lease_expires_at = clock_timestamp() + ($3 * interval '1 millisecond'), lease_attempt = lease_attempt + 1,
-        updated_at = clock_timestamp() WHERE operation_id = $4 AND (status = 'pending' OR
+        updated_at = clock_timestamp() WHERE operation_id = $4 AND ((status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= clock_timestamp())) OR
         (status = 'processing' AND lease_expires_at <= clock_timestamp())) RETURNING *`,
         [input.owner, token, input.durationMs, input.operationId],
       );
@@ -3308,6 +3330,7 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     operationId: string;
     token: string;
     status: 'pending' | 'completed' | 'failed';
+    eligibleAt?: string;
   }): Promise<boolean> {
     if (
       !input.operationId.trim() ||
@@ -3316,21 +3339,29 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     ) {
       throw new RangeError('Invalid settlement lease completion');
     }
+    if (
+      input.eligibleAt !== undefined &&
+      (input.status !== 'pending' ||
+        !Number.isFinite(Date.parse(input.eligibleAt)) ||
+        new Date(input.eligibleAt).toISOString() !== input.eligibleAt)
+    ) {
+      throw new RangeError('Settlement eligibility must be a UTC ISO timestamp for pending jobs');
+    }
     if (this.sqlite) {
       const result = this.sqlite
         .prepare(
-          `UPDATE settlement_jobs SET status = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL,
+          `UPDATE settlement_jobs SET status = ?, eligible_at = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE operation_id = ? AND lease_token = ? AND status = 'processing'
         AND lease_expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
         )
-        .run(input.status, input.operationId, input.token);
+        .run(input.status, input.eligibleAt ?? null, input.operationId, input.token);
       return result.changes > 0;
     }
     const result = await this.requirePostgres().query<{ operation_id: string }>(
-      `UPDATE settlement_jobs SET status = $1, lease_owner = NULL, lease_token = NULL,
+      `UPDATE settlement_jobs SET status = $1, eligible_at = $4, lease_owner = NULL, lease_token = NULL,
       lease_expires_at = NULL, updated_at = clock_timestamp() WHERE operation_id = $2 AND lease_token = $3
       AND status = 'processing' AND lease_expires_at > clock_timestamp() RETURNING operation_id`,
-      [input.status, input.operationId, input.token],
+      [input.status, input.operationId, input.token, input.eligibleAt ?? null],
     );
     return result.rows.length > 0;
   }
@@ -4094,6 +4125,14 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       operationId: String(row.operation_id),
       payloadRef: String(row.payload_ref),
       status: status as SettlementJobRecord['status'],
+      ...(row.eligible_at
+        ? {
+            eligibleAt:
+              row.eligible_at instanceof Date
+                ? row.eligible_at.toISOString()
+                : String(row.eligible_at),
+          }
+        : {}),
       createdAt:
         row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
       updatedAt:
@@ -4127,6 +4166,7 @@ async function loadSqliteDatabase(path: string): Promise<SqliteLike> {
 export function createSqlDatabaseAdapter(
   databaseConfig: FrameworkConfig['database'],
   migrations: readonly SchemaMigration[] = [],
+  diagnostics?: MigrationDiagnosticSink,
 ): DatabaseAdapter {
   if (String(databaseConfig.provider) === 'mysql') {
     throw new ConfigError('MySQL is not implemented in this MVP. Use postgres or sqlite.');
@@ -4139,7 +4179,7 @@ export function createSqlDatabaseAdapter(
     }
   }
 
-  return new SqlDatabaseAdapter(databaseConfig, migrations);
+  return new SqlDatabaseAdapter(databaseConfig, migrations, diagnostics);
 }
 
 export function makeSqliteDbUrlForTests(): string {

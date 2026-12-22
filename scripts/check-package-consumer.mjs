@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +54,11 @@ try {
     console.log(`PASS: TypeScript ${version} resolves the package declarations`);
   }
   run('node', ['consumer-runtime.mjs'], tempDir);
+  const example = readFileSync(resolve(root, 'example/express-app.ts'), 'utf8')
+    .replace("from '../src/index.ts'", "from 'anchor-kit'")
+    .replace("from '../src/runtime/interfaces.ts'", "from 'anchor-kit'");
+  writeFileSync(join(tempDir, 'example-app.ts'), example);
+  run('bun', ['run', 'interactive-rehearsal.mjs'], tempDir);
   console.log('PASS: a clean external consumer imports and calls the public client');
 } finally {
   rmSync(tempDir, { recursive: true, force: true });

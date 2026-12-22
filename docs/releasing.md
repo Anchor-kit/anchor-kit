@@ -8,6 +8,9 @@ npm run release:preflight -- --tag v0.0.4-beta
 
 The command exits with an error when the tag differs from the package version.
 
+The publish workflow packs once, checks the tarball contents and records its
+SHA256. It verifies that checksum again before publishing the same file.
+
 The packed consumer checks strict declarations with stable TypeScript 5.8.3
 and 5.9.3. Both fall within the package's TypeScript 5 development policy.
 Run `bun run check:package-consumer` after building to repeat the checks.
