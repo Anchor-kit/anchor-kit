@@ -3214,6 +3214,29 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     return response.rows.map((row) => this.mapSettlementJobRow(row));
   }
 
+  /** Age of the oldest claimable job, measured by the database clock. */
+  public async getOldestClaimableSettlementJobAgeMs(): Promise<number | null> {
+    if (this.sqlite) {
+      const row = this.sqlite
+        .prepare(
+          `SELECT CASE WHEN MIN(created_at) IS NULL THEN NULL ELSE
+         MAX(0, CAST(ROUND((julianday('now') - julianday(MIN(created_at))) * 86400000) AS INTEGER))
+         END AS age FROM settlement_jobs WHERE status = 'pending' OR
+         (status = 'processing' AND lease_expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`,
+        )
+        .get() as { age: number | null };
+      return row.age;
+    }
+    const result = await this.requirePostgres().query<{ age: string | number | null }>(
+      `SELECT CASE WHEN MIN(created_at) IS NULL THEN NULL ELSE
+       GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (clock_timestamp() - MIN(created_at))) * 1000))
+       END AS age FROM settlement_jobs WHERE status = 'pending' OR
+       (status = 'processing' AND lease_expires_at <= clock_timestamp())`,
+    );
+    const age = result.rows[0]?.age;
+    return age == null ? null : Number(age);
+  }
+
   public async listClaimableSettlementJobs(limit: number): Promise<SettlementJobRecord[]> {
     if (!Number.isSafeInteger(limit) || limit <= 0) {
       throw new RangeError('Settlement job limit must be a positive safe integer');
