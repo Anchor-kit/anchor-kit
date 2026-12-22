@@ -163,7 +163,7 @@ function stopHost() {
   shutdown ??= (async () => {
     try {
       await new Promise<void>((resolve, reject) => {
-        server.close((error) => error ? reject(error) : resolve());
+        server.close((error) => (error ? reject(error) : resolve()));
       });
     } finally {
       await anchor.shutdown();
