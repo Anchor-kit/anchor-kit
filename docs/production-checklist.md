@@ -4,6 +4,13 @@ This checklist guides an anchor host through reviewing, hardening, and verifying
 
 ---
 
+# Readiness diagnostics
+
+Hosts can call `getReadinessDiagnostic(database, isReady)` to distinguish
+`lifecycle`, `probe_unavailable`, `probe_failed` and `probe_timeout` from `ready`.
+The public `/ready` response remains a status only. Database errors are not
+included in the diagnostic.
+
 ## 1. Network Selection & Horizon Connectivity
 
 - [ ] **Target Network Selection (`network.network`)**  
@@ -114,9 +121,8 @@ The following capabilities are **not supported for production reliance** in the 
 | **Logging & Monitoring Integrations**      | `framework.logging` and `framework.monitoring` are planned type declarations only; runtime does not emit structured logs or OTLP metrics.                                 | Instrument logging, Sentry, and Prometheus / OpenTelemetry at the host Express application level.                                                                                                                                                  | [Configuration Reference: Logging & Monitoring](configuration-reference.md#logging-planned)   |
 | **SEP-1 TOML & Full Protocol Conformance** | SDK serves service endpoints at `/.well-known/stellar.toml`, but does not host full institutional TOML metadata or complete protocol engines for SEP-6 / SEP-31 / SEP-38. | Host must maintain official `stellar.toml` metadata file on public web root.                                                                                                                                                                       | [Acceptance Gate 2: Interoperable Deposit](../ROADMAP.md#next-acceptance-gates)               |
 
-# Readiness diagnostics
+# Settlement backlog age
 
-Hosts can call `getReadinessDiagnostic(database, isReady)` to distinguish
-`lifecycle`, `probe_unavailable`, `probe_failed` and `probe_timeout` from `ready`.
-The public `/ready` response remains a status only. Database errors are not
-included in the diagnostic.
+Sample `example/settlement-age.ts` on a host polling interval. It reports zero
+for an empty queue and the oldest claimable job's age in seconds otherwise.
+Alert on a sustained increase; a failed poll should be recorded separately.

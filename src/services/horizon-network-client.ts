@@ -86,6 +86,31 @@ export class HorizonNetworkClient implements StellarNetworkClient {
     }
   }
 
+  /** Check the most recent closed ledger before a settlement preflight. */
+  async checkLedgerFreshness(
+    maxAgeMs: number,
+    nowMs = Date.now(),
+  ): Promise<
+    | { status: 'fresh'; ageMs: number }
+    | { status: 'preflight_failed'; reason: 'stale' | 'missing_timestamp' | 'unavailable' }
+  > {
+    if (!Number.isSafeInteger(maxAgeMs) || maxAgeMs < 0 || !Number.isFinite(nowMs))
+      throw new RangeError('Invalid ledger freshness limits');
+    const result = await this.request('ledgers?order=desc&limit=1');
+    if (result.status !== 'found') return { status: 'preflight_failed', reason: 'unavailable' };
+    const embedded = result.value._embedded;
+    const records = isRecord(embedded) ? embedded.records : undefined;
+    const ledger = Array.isArray(records) ? records[0] : undefined;
+    const timestamp =
+      isRecord(ledger) && typeof ledger.closed_at === 'string' ? Date.parse(ledger.closed_at) : NaN;
+    if (!Number.isFinite(timestamp) || timestamp > nowMs)
+      return { status: 'preflight_failed', reason: 'missing_timestamp' };
+    const ageMs = nowMs - timestamp;
+    return ageMs <= maxAgeMs
+      ? { status: 'fresh', ageMs }
+      : { status: 'preflight_failed', reason: 'stale' };
+  }
+
   async getAccount(accountId: string): Promise<StellarNetworkResult<StellarAccountState>> {
     if (!StrKey.isValidEd25519PublicKey(accountId)) throw new Error('Invalid Stellar account ID.');
     const result = await this.request(`accounts/${accountId}`);

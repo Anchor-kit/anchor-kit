@@ -19,3 +19,10 @@ bun run smoke:node-postgres
 ```
 
 Expected result: the script imports the packed SDK, applies migrations, checks `/health`, and shuts down. It does not test a separate Bun worker, readiness, or recovery after restart. Do not use a production database for this check.
+
+### Settlement retry eligibility
+
+A worker can finish a lease as pending with an `eligibleAt` UTC ISO timestamp.
+The adapter persists that time and excludes the job from claims until it is due.
+Pending jobs without a timestamp remain immediately eligible. The worker chooses
+the retry schedule.

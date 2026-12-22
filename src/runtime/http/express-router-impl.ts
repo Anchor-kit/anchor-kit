@@ -431,8 +431,8 @@ async function parsePostJsonBody(
   }
 }
 
-/** JSON.parse accepts duplicate object keys, so check the top-level deposit fields too. */
-function hasDuplicateDepositJsonKeys(rawBody: RawBodyValue): boolean {
+/** JSON.parse accepts duplicate object keys; reject duplicate top-level fields. */
+function hasDuplicateJsonKeys(rawBody: RawBodyValue): boolean {
   const text = toUtf8String(rawBody);
   let index = text.indexOf('{') + 1;
   const seen = new Set<string>();
@@ -503,7 +503,7 @@ async function parseDepositRequestBody(
       return null;
     }
     const parsed = await parsePostJsonBody(req, res, maxBodyBytes);
-    if (parsed && hasDuplicateDepositJsonKeys(parsed.rawBody)) {
+    if (parsed && hasDuplicateJsonKeys(parsed.rawBody)) {
       sendJson(res, 400, { error: 'invalid_request', message: 'Duplicate deposit fields' });
       return null;
     }
@@ -1239,8 +1239,8 @@ async function handleInfo(context: ExpressRouterContext, res: ServerResponse): P
 
 function allowedMethodsForPath(path: string): readonly string[] | undefined {
   if (path === '/auth') return ['GET', 'POST'];
+  if (path === '/health') return ['GET', 'HEAD'];
   if (
-    path === '/health' ||
     path === '/ready' ||
     path === '/info' ||
     path === '/auth/challenge' ||
@@ -1501,6 +1501,10 @@ async function handleAuthToken(
   if (contentType === 'application/json') {
     const parsedBody = await parsePostJsonBody(req, res, context.maxBodyBytes);
     if (!parsedBody) return;
+    if (hasDuplicateJsonKeys(parsedBody.rawBody)) {
+      sendJson(res, 400, { error: 'invalid_request', message: 'Duplicate authentication fields' });
+      return;
+    }
     body = parsedBody.body;
   } else if (contentType === 'application/x-www-form-urlencoded') {
     let rawBody: RawBodyValue;
@@ -2254,7 +2258,7 @@ async function handleInteractiveDepositCompletion(
 
   const parsed = await parsePostJsonBody(req, res, context.maxBodyBytes);
   if (!parsed) return;
-  if (hasDuplicateDepositJsonKeys(parsed.rawBody)) {
+  if (hasDuplicateJsonKeys(parsed.rawBody)) {
     sendJson(res, 400, { error: 'invalid_request', message: 'Duplicate completion fields' });
     return;
   }
@@ -3386,7 +3390,7 @@ const TRANSACTION_COMPLETE_PATH_RE = /^\/transactions\/([^/]+)\/complete$/;
 const TRANSACTION_STATE_PATH_RE = /^\/transactions\/([^/]+)\/state$/;
 
 const KNOWN_ROUTES: Record<string, string[]> = {
-  '/health': ['GET'],
+  '/health': ['GET', 'HEAD'],
   '/ready': ['GET'],
   '/info': ['GET'],
   '/transaction': ['GET'],
