@@ -131,3 +131,27 @@ describe('public standard anchor client', () => {
     }
   });
 });
+
+it('decodes required field names without retaining customer values', async () => {
+  const client = new AnchorClient({
+    authEndpoint: 'https://anchor.example/auth',
+    transferServer: 'https://anchor.example/sep24',
+    fetch: (async (url: string | URL | Request, init?: RequestInit) => {
+      expect(String(url)).toBe('https://anchor.example/sep24/transactions/tx-1/state');
+      expect(init?.headers).toEqual({ authorization: 'Bearer token' });
+      return Response.json({
+        transaction_id: 'tx-1',
+        status: 'incomplete',
+        required_fields: ['email_address'],
+        permitted_actions: ['view'],
+        email_address: 'private',
+      });
+    }) as typeof fetch,
+  });
+  expect(await client.getInteractiveSessionState('token', 'tx-1')).toEqual({
+    transactionId: 'tx-1',
+    status: 'incomplete',
+    requiredFields: ['email_address'],
+    permittedActions: ['view'],
+  });
+});
