@@ -8,6 +8,9 @@ npm run release:preflight -- --tag v0.0.4-beta
 
 The command exits with an error when the tag differs from the package version.
 
+The publish workflow packs once, checks the tarball contents and records its
+SHA256. It verifies that checksum again before publishing the same file.
+
 Use this guide before creating a GitHub Release for the public npm package
 `anchor-kit`. It verifies that npm will trust the intended repository and workflow;
 it does not publish a package, create a test version, or require anyone to display a

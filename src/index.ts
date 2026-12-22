@@ -9,8 +9,11 @@ export * from './types';
 
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
 export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
+export { claimSettlementJobWithTrace } from './services/settlement-lease-trace.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
 export { LocalKeypairSigner } from './services/stellar-signer.ts';
 export { serializeRefunds } from './services/refund-serialization.ts';
@@ -23,7 +26,10 @@ export {
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
-export { claimSettlementJobWithTrace } from './services/settlement-lease-trace.ts';
+export type {
+  MigrationDiagnostic,
+  MigrationDiagnosticSink,
+} from './services/migration-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
@@ -36,6 +42,8 @@ export type {
 } from './services/stellar-submission-recovery.ts';
 export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
 export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export { createKycReviewRecord } from './services/kyc-review-record.ts';
+export type { KycReviewRecord } from './services/kyc-review-record.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
