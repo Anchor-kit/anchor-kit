@@ -22,6 +22,10 @@ export async function measurePaystackStatus(
     }
     throw error;
   } finally {
-    options.observe(Math.max(0, options.now() - start), outcome);
+    try {
+      options.observe(Math.max(0, options.now() - start), outcome);
+    } catch {
+      // Metrics must not change the provider result.
+    }
   }
 }

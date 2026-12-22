@@ -294,7 +294,7 @@ describe('MVP Express-mounted integration', () => {
 
     expect(response.status).toBe(405);
     expect(response.body.error).toBe('method_not_allowed');
-    expect(response.headers['allow']).toBe('GET');
+    expect(response.headers['allow']).toBe('GET, HEAD');
   });
   it('2) /info returns configured assets and package version', async () => {
     const response = await invoke({ path: '/info' });
