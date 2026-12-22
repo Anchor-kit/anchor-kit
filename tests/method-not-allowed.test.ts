@@ -141,19 +141,19 @@ describe('HTTP Method Not Allowed (405) with Allow header', () => {
       const response = await invoke({ method: 'POST', path: '/health' });
       expect(response.status).toBe(405);
       expect(response.body.error).toBe('method_not_allowed');
-      expect(response.headers['allow']).toBe('GET');
+      expect(response.headers['allow']).toBe('GET, HEAD');
     });
 
     it('returns 405 with Allow: GET when called with DELETE', async () => {
       const response = await invoke({ method: 'DELETE', path: '/health' });
       expect(response.status).toBe(405);
-      expect(response.headers['allow']).toBe('GET');
+      expect(response.headers['allow']).toBe('GET, HEAD');
     });
 
     it('returns 405 with Allow: GET when called with PUT', async () => {
       const response = await invoke({ method: 'PUT', path: '/health' });
       expect(response.status).toBe(405);
-      expect(response.headers['allow']).toBe('GET');
+      expect(response.headers['allow']).toBe('GET, HEAD');
     });
 
     it('returns 200 when called with GET', async () => {
