@@ -23,6 +23,8 @@ it('reports only pending and expired lease age without returning payloads', asyn
     const future = new Date(Date.now() + 60000).toISOString();
     insert.run('active', 'active', 'processing', old, old, future);
     insert.run('done', 'done', 'completed', old, old, null);
+    insert.run('deferred', 'deferred', 'pending', old, old, null);
+    raw.prepare('UPDATE settlement_jobs SET eligible_at = ? WHERE id = ?').run(future, 'deferred');
     expect(await adapter.getOldestClaimableSettlementJobAgeMs()).toBeNull();
     insert.run('pending', 'pending', 'pending', newer, newer, null);
     expect(await adapter.getOldestClaimableSettlementJobAgeMs()).toBeGreaterThanOrEqual(10000);

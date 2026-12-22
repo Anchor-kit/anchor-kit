@@ -26,11 +26,11 @@ export async function initiateRailPayment(input: {
   amount: string;
   currency: string;
 }): Promise<PaymentRailOperation> {
-  const amount = input.amount.trim();
+  const amount = input.amount;
   const currency = input.currency.trim().toUpperCase();
   const validAmount = (() => {
     try {
-      return new Big(amount).gt(0);
+      return amount.length <= 128 && /^\d+(?:\.\d+)?$/.test(amount) && new Big(amount).gt(0);
     } catch {
       return false;
     }

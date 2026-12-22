@@ -1,8 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import type { PaymentRailAdapter } from '../../src/runtime/interfaces.ts';
 import type { PaymentRailOperation } from '../../src/types/transaction.ts';
+import { checkRailAdapterContract } from '../fixtures/rail-adapter-contract.ts';
 
 describe('PaymentRailAdapter contract', () => {
+  it('runs the shared fixture with an injected transport', async () => {
+    await checkRailAdapterContract((transport) => ({
+      provider: 'fixture',
+      capabilities: {
+        initiation: true,
+        eventVerification: false,
+        statusLookup: false,
+        recovery: false,
+      },
+      async initiate(input) {
+        return { supported: true, value: await transport(input) };
+      },
+      async verifyEvent() {
+        return { supported: false, reason: 'Unsupported' };
+      },
+      async getStatus() {
+        return { supported: false, reason: 'Unsupported' };
+      },
+      async recover() {
+        return { supported: false, reason: 'Unsupported' };
+      },
+    }));
+  });
   it('can be implemented by a standalone mock and states unsupported capabilities', async () => {
     const operation: PaymentRailOperation = {
       operationId: 'op-1',

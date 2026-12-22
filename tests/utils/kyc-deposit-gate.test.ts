@@ -17,3 +17,16 @@ describe('evaluateKycDepositGate', () => {
     });
   });
 });
+
+it('emits only bounded anonymous outcomes and isolates callback failures', () => {
+  const outcomes: string[] = [];
+  for (const decisions of [['approved'], ['pending'], ['rejected']] as const) {
+    evaluateKycDepositGate(decisions, (outcome) => outcomes.push(outcome));
+  }
+  expect(outcomes).toEqual(['permitted', 'pending', 'blocked']);
+  expect(
+    evaluateKycDepositGate(['approved'], () => {
+      throw new Error('metrics');
+    }),
+  ).toEqual({ allowed: true });
+});
