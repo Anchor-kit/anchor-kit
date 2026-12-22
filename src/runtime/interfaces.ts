@@ -245,6 +245,7 @@ export interface SettlementJobRecord {
   operationId: string;
   payloadRef: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
+  eligibleAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -314,6 +315,7 @@ export interface SettlementLeaseAdapter {
     operationId: string;
     token: string;
     status: 'pending' | 'completed' | 'failed';
+    eligibleAt?: string;
   }): Promise<boolean>;
 }
 

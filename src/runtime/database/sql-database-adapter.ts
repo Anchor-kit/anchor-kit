@@ -419,6 +419,16 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
     },
   },
   {
+    name: 'core:010-settlement-retry-eligibility',
+    async up({ dialect, execute, hasColumn }) {
+      if (!(await hasColumn('settlement_jobs', 'eligible_at'))) {
+        await execute(
+          `ALTER TABLE settlement_jobs ADD COLUMN eligible_at ${dialect === 'sqlite' ? 'TEXT' : 'TIMESTAMPTZ'}`,
+        );
+      }
+    },
+  },
+  {
     name: 'core:005-webhook-recovery-result',
     async up({ dialect, execute, hasColumn }) {
       if (!(await hasColumn('webhook_events', 'recovery_result'))) {
@@ -560,7 +570,7 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
       );
     },
   },
-  { name: 'core:010-transaction-transition-audit', up: installTransitionAudit },
+  { name: 'core:011-transaction-transition-audit', up: installTransitionAudit },
 ];
 
 function nowIso(): string {
@@ -1873,6 +1883,7 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       throw new RangeError('Invalid transition delivery query');
     }
     const sql = `SELECT a.* FROM transaction_transition_audit a
+      JOIN interactive_transactions t ON t.id = a.transaction_id
       WHERE NOT EXISTS (SELECT 1 FROM transaction_transition_deliveries d
         WHERE d.event_id = a.event_id AND d.plugin_id = ${this.sqlite ? '?' : '$1'})
       ORDER BY a.occurred_at, a.event_id LIMIT ${this.sqlite ? '?' : '$2'}`;
@@ -3265,7 +3276,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     if (this.sqlite) {
       const rows = this.sqlite
         .prepare(
-          `SELECT * FROM settlement_jobs WHERE status = 'pending' OR
+          `SELECT * FROM settlement_jobs WHERE (status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) OR
         (status = 'processing' AND lease_expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
         ORDER BY created_at ASC, operation_id ASC LIMIT ?`,
         )
@@ -3273,7 +3285,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       return rows.map((row) => this.mapSettlementJobRow(row));
     }
     const result = await this.requirePostgres().query<Record<string, unknown>>(
-      `SELECT * FROM settlement_jobs WHERE status = 'pending' OR
+      `SELECT * FROM settlement_jobs WHERE (status = 'pending' AND
+      (eligible_at IS NULL OR eligible_at <= clock_timestamp())) OR
       (status = 'processing' AND lease_expires_at <= clock_timestamp())
       ORDER BY created_at ASC, operation_id ASC LIMIT $1`,
       [limit],
@@ -3295,7 +3308,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
           `UPDATE settlement_jobs SET status = 'processing', lease_owner = ?, lease_token = ?,
         lease_expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+' || ? || ' seconds'),
         lease_attempt = lease_attempt + 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-        WHERE operation_id = ? AND (status = 'pending' OR (status = 'processing' AND
+        WHERE operation_id = ? AND ((status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) OR (status = 'processing' AND
         lease_expires_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))) RETURNING *`,
         )
         .get(input.owner, token, input.durationMs / 1000, input.operationId) as Record<
@@ -3306,7 +3320,8 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       const result = await this.requirePostgres().query<Record<string, unknown>>(
         `UPDATE settlement_jobs SET status = 'processing', lease_owner = $1, lease_token = $2,
         lease_expires_at = clock_timestamp() + ($3 * interval '1 millisecond'), lease_attempt = lease_attempt + 1,
-        updated_at = clock_timestamp() WHERE operation_id = $4 AND (status = 'pending' OR
+        updated_at = clock_timestamp() WHERE operation_id = $4 AND ((status = 'pending' AND
+        (eligible_at IS NULL OR eligible_at <= clock_timestamp())) OR
         (status = 'processing' AND lease_expires_at <= clock_timestamp())) RETURNING *`,
         [input.owner, token, input.durationMs, input.operationId],
       );
@@ -3352,6 +3367,7 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     operationId: string;
     token: string;
     status: 'pending' | 'completed' | 'failed';
+    eligibleAt?: string;
   }): Promise<boolean> {
     if (
       !input.operationId.trim() ||
@@ -3360,21 +3376,29 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
     ) {
       throw new RangeError('Invalid settlement lease completion');
     }
+    if (
+      input.eligibleAt !== undefined &&
+      (input.status !== 'pending' ||
+        !Number.isFinite(Date.parse(input.eligibleAt)) ||
+        new Date(input.eligibleAt).toISOString() !== input.eligibleAt)
+    ) {
+      throw new RangeError('Settlement eligibility must be a UTC ISO timestamp for pending jobs');
+    }
     if (this.sqlite) {
       const result = this.sqlite
         .prepare(
-          `UPDATE settlement_jobs SET status = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL,
+          `UPDATE settlement_jobs SET status = ?, eligible_at = ?, lease_owner = NULL, lease_token = NULL, lease_expires_at = NULL,
         updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE operation_id = ? AND lease_token = ? AND status = 'processing'
         AND lease_expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
         )
-        .run(input.status, input.operationId, input.token);
+        .run(input.status, input.eligibleAt ?? null, input.operationId, input.token);
       return result.changes > 0;
     }
     const result = await this.requirePostgres().query<{ operation_id: string }>(
-      `UPDATE settlement_jobs SET status = $1, lease_owner = NULL, lease_token = NULL,
+      `UPDATE settlement_jobs SET status = $1, eligible_at = $4, lease_owner = NULL, lease_token = NULL,
       lease_expires_at = NULL, updated_at = clock_timestamp() WHERE operation_id = $2 AND lease_token = $3
       AND status = 'processing' AND lease_expires_at > clock_timestamp() RETURNING operation_id`,
-      [input.status, input.operationId, input.token],
+      [input.status, input.operationId, input.token, input.eligibleAt ?? null],
     );
     return result.rows.length > 0;
   }
@@ -4138,6 +4162,14 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
       operationId: String(row.operation_id),
       payloadRef: String(row.payload_ref),
       status: status as SettlementJobRecord['status'],
+      ...(row.eligible_at
+        ? {
+            eligibleAt:
+              row.eligible_at instanceof Date
+                ? row.eligible_at.toISOString()
+                : String(row.eligible_at),
+          }
+        : {}),
       createdAt:
         row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
       updatedAt:
