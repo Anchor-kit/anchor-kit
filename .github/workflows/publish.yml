@@ -28,7 +28,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -62,8 +62,11 @@ jobs:
 
       - name: Pack and verify npm artifact
         run: |
-          npm pack --json --ignore-scripts > release-pack.json
-          TARBALL=$(node -p "require('./release-pack.json')[0].filename")
+          PACK_DIR=$(mktemp -d "$RUNNER_TEMP/anchor-kit-pack.XXXXXX")
+          npm pack --ignore-scripts --pack-destination "$PACK_DIR"
+          set -- "$PACK_DIR"/*.tgz
+          test "$#" -eq 1
+          TARBALL=$1
           test -f "$TARBALL"
           node scripts/check-pack-contents.mjs "$TARBALL"
           SHA256=$(sha256sum "$TARBALL" | cut -d ' ' -f 1)
