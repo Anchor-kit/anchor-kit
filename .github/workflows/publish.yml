@@ -13,6 +13,20 @@ jobs:
     if: github.repository == 'Anchor-kit/anchor-kit'
     runs-on: ubuntu-latest
     environment: npm-publish
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: anchor
+          POSTGRES_PASSWORD: anchor
+          POSTGRES_DB: anchor_kit_smoke
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anchor -d anchor_kit_smoke"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v4
@@ -62,6 +76,14 @@ jobs:
 
       - name: Verify npm package contents
         run: bun run check:pack
+
+      - name: Bun package consumer smoke test
+        run: bun run check:package-smoke
+
+      - name: Node PostgreSQL package smoke test
+        run: bun run smoke:node-postgres
+        env:
+          DATABASE_URL: postgres://anchor:anchor@127.0.0.1:5432/anchor_kit_smoke
 
       - name: Update npm for trusted publishing support
         run: npm install -g npm@latest
