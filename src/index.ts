@@ -8,6 +8,7 @@
 export * from './types';
 
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
+export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
