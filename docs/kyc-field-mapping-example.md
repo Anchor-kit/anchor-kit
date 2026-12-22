@@ -24,11 +24,11 @@ way but is not a SEP-9 field.
 
 ## Field mapping
 
-| Configured field | SEP-12 `fields` / `provided_fields` key | Interactive deposit page input | Notes |
-| --- | --- | --- | --- |
-| `first_name` | `first_name` | First name (text) | SEP-9 field |
-| `email_address` | `email_address` | Email address (email) | SEP-9 field; mirrored to the customer record |
-| `invoice_id` | `invoice_id` | Invoice ID (text) | Custom field for USDC deposits |
+| Configured field | SEP-12 `fields` / `provided_fields` key | Interactive deposit page input | Notes                                        |
+| ---------------- | --------------------------------------- | ------------------------------ | -------------------------------------------- |
+| `first_name`     | `first_name`                            | First name (text)              | SEP-9 field                                  |
+| `email_address`  | `email_address`                         | Email address (email)          | SEP-9 field; mirrored to the customer record |
+| `invoice_id`     | `invoice_id`                            | Invoice ID (text)              | Custom field for USDC deposits               |
 
 The page should render one input per field the status response lists, using the
 field name as the submitted key. It must not invent extra required fields, and it
