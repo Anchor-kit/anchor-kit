@@ -100,6 +100,11 @@ This checklist guides an anchor host through reviewing, hardening, and verifying
 
 ---
 
+# Stalled settlement
+
+Use the [stalled settlement runbook](stalled-settlement-runbook.md) to inspect
+lease ownership and reconcile the persisted testnet hash.
+
 ## 7. Unsupported & Deferred Capabilities
 
 The following capabilities are **not supported for production reliance** in the current SDK version. Hosts must handle these responsibilities externally or track their corresponding roadmap acceptance gates:
