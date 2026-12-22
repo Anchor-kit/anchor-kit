@@ -1,5 +1,19 @@
 # Atomic transaction transitions
 
+The SQL adapter records each status change in `transaction_transition_audit`
+within the update transaction. The record contains the old and new status,
+transaction operation ID, destination reason and update time. An unchanged
+status or a rolled back update creates no event.
+
+With background jobs running, the host dispatches pending events to each
+plugin and records successful deliveries. Failed hooks are retried on the next
+poll. A crash after a hook runs but before its receipt is saved can repeat the
+hook; use the event's `eventId` to deduplicate side effects. Custom adapters
+must implement the audit delivery methods to use this policy.
+
+Run `bun test tests/runtime/database/transition-audit.test.ts` to check capture,
+failed updates, retry and replay. The test should pass without credentials.
+
 `DatabaseAdapter.transitionInteractiveTransaction()` performs compare-and-set status changes for
 the initial deposit lifecycle. It takes the transaction ID, expected current status, destination
 status, and an optional replacement amount. The adapter checks the deposit transition graph and

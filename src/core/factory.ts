@@ -23,6 +23,7 @@ import { InMemoryQueueAdapter, PermanentJobError } from '@/runtime/queue/in-memo
 import { TransactionWatcher } from '@/runtime/watchers/transaction-watcher.ts';
 import { DefaultWebhookProcessor } from '@/runtime/webhooks/default-webhook-processor.ts';
 import { initiateRailPayment } from '@/services/rail-payment-initiation.ts';
+import { dispatchTransactionTransitions } from '@/services/transaction-transition-dispatch.ts';
 import type { SchemaMigration } from '@/types/foundation.ts';
 import type { MigrationDiagnosticSink } from '@/services/migration-diagnostics.ts';
 import type { AnchorKitConfig } from '@/types/config.ts';
@@ -73,6 +74,8 @@ export class AnchorInstance {
 
   private initialized = false;
   private backgroundJobsRunning = false;
+  private transitionTimer: ReturnType<typeof setInterval> | null = null;
+  private transitionDispatch: Promise<void> | null = null;
   private initPromise: Promise<void> | null = null;
   private shutdownPromise: Promise<void> | null = null;
   private backgroundJobsPromise: Promise<void> | null = null;
@@ -239,6 +242,12 @@ export class AnchorInstance {
         }
 
         this.backgroundJobsRunning = true;
+        const dispatch = () => {
+          void this.dispatchPendingTransitions();
+        };
+        dispatch();
+        this.transitionTimer = setInterval(dispatch, 5000);
+        this.transitionTimer.unref?.();
       } catch (startupError) {
         const rollbackErrors: unknown[] = [];
         for (const watcher of startedWatchers.reverse()) {
@@ -284,6 +293,9 @@ export class AnchorInstance {
 
     this.backgroundJobsStopPromise = (async () => {
       try {
+        if (this.transitionTimer) clearInterval(this.transitionTimer);
+        this.transitionTimer = null;
+        await this.transitionDispatch;
         for (const watcher of this.watchers) {
           await watcher.stop();
         }
@@ -562,11 +574,15 @@ export class AnchorInstance {
       );
       if (!updated) return;
 
-      await this.notifyTransactionStatusChange(
-        { ...transaction, status: 'expired' },
-        transaction.status,
-        'expired',
-      );
+      if (database.listUndeliveredTransactionTransitions) {
+        await this.dispatchPendingTransitions();
+      } else {
+        await this.notifyTransactionStatusChange(
+          { ...transaction, status: 'expired' },
+          transaction.status,
+          'expired',
+        );
+      }
       return;
     }
 
@@ -600,6 +616,22 @@ export class AnchorInstance {
     }
 
     throw new PermanentJobError(`Unknown queue job type: ${String(job.type)}`);
+  }
+
+  private dispatchPendingTransitions(): Promise<void> {
+    if (!this.transitionDispatch) {
+      this.transitionDispatch = dispatchTransactionTransitions(
+        this.requireDatabase(),
+        this.plugins.values(),
+      )
+        .catch(() => {
+          console.error('Transaction transition dispatch failed');
+        })
+        .finally(() => {
+          this.transitionDispatch = null;
+        });
+    }
+    return this.transitionDispatch;
   }
 
   private async notifyTransactionStatusChange(

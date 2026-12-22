@@ -25,6 +25,8 @@ import { getAllowedNextTransactionStatuses } from '@/types/transaction-status.ts
 import Big from 'big.js';
 import type { FrameworkConfig } from '@/types/config.ts';
 import type { SchemaMigration, SchemaMigrationContext } from '@/types/foundation.ts';
+import { installTransitionAudit } from './transition-audit-migration.ts';
+import type { TransactionTransitionAudit } from '@/runtime/interfaces.ts';
 import { reportMigration, type MigrationDiagnosticSink } from '@/services/migration-diagnostics.ts';
 import { isTransactionStatus, type TransactionStatus } from '@/types/transaction-status.ts';
 import type { Database } from 'bun:sqlite';
@@ -569,6 +571,7 @@ const CORE_MIGRATIONS: readonly SchemaMigration[] = [
       );
     },
   },
+  { name: 'core:011-transaction-transition-audit', up: installTransitionAudit },
 ];
 
 function nowIso(): string {
@@ -1878,6 +1881,48 @@ export class SqlDatabaseAdapter implements DatabaseAdapter {
           [status, updatedAt, id],
         );
     return response.rows.length > 0;
+  }
+
+  public async listUndeliveredTransactionTransitions(
+    pluginId: string,
+    limit: number,
+  ): Promise<TransactionTransitionAudit[]> {
+    if (!pluginId.trim() || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+      throw new RangeError('Invalid transition delivery query');
+    }
+    const sql = `SELECT a.* FROM transaction_transition_audit a
+      JOIN interactive_transactions t ON t.id = a.transaction_id
+      WHERE NOT EXISTS (SELECT 1 FROM transaction_transition_deliveries d
+        WHERE d.event_id = a.event_id AND d.plugin_id = ${this.sqlite ? '?' : '$1'})
+      ORDER BY a.occurred_at, a.event_id LIMIT ${this.sqlite ? '?' : '$2'}`;
+    const rows = this.sqlite
+      ? (this.sqlite.prepare(sql).all(pluginId, limit) as Record<string, unknown>[])
+      : (await this.requirePostgres().query<Record<string, unknown>>(sql, [pluginId, limit])).rows;
+    return rows.map((row) => {
+      if (!isTransactionStatus(row.old_status) || !isTransactionStatus(row.new_status)) {
+        throw new ConfigError('Invalid transaction transition audit status');
+      }
+      return {
+        eventId: String(row.event_id),
+        transactionId: String(row.transaction_id),
+        operationId: String(row.operation_id),
+        oldStatus: row.old_status,
+        newStatus: row.new_status,
+        reason: String(row.reason),
+        occurredAt: String(row.occurred_at),
+      };
+    });
+  }
+
+  public async markTransactionTransitionDelivered(
+    eventId: string,
+    pluginId: string,
+  ): Promise<void> {
+    const values = [eventId, pluginId, nowIso()];
+    const sql = `INSERT INTO transaction_transition_deliveries (event_id, plugin_id, delivered_at)
+      VALUES (${this.sqlite ? '?, ?, ?' : '$1, $2, $3'}) ON CONFLICT(event_id, plugin_id) DO NOTHING`;
+    if (this.sqlite) this.sqlite.prepare(sql).run(...values);
+    else await this.requirePostgres().query(sql, values);
   }
 
   public async transitionInteractiveTransaction(input: {

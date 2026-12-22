@@ -4,7 +4,10 @@ import type { TransactionStatus } from './transaction-status.ts';
 import type { DatabaseAdapter } from '@/runtime/interfaces.ts';
 import type { Transaction as StellarTransaction } from '@stellar/stellar-sdk';
 import type { AnchorInstance } from '@/core/factory.ts';
-import type { InteractiveTransactionRecord } from '@/runtime/interfaces.ts';
+import type {
+  InteractiveTransactionRecord,
+  TransactionTransitionAudit,
+} from '@/runtime/interfaces.ts';
 
 export interface AnchorPluginContext<
   TConfig = unknown,
@@ -48,6 +51,7 @@ export interface AnchorPluginHooks {
     tx: InteractiveTransactionRecord,
     oldStatus: TransactionStatus,
     newStatus: TransactionStatus,
+    event?: TransactionTransitionAudit,
   ) => Promise<void>;
 }
 

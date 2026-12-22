@@ -76,6 +76,7 @@ export type {
   DatabaseAdapter,
   IdempotencyRecord,
   InteractiveTransactionRecord,
+  TransactionTransitionAudit,
   InteractiveTransactionIdentifier,
   TransactionHistoryQuery,
   KycVerificationProvider,
