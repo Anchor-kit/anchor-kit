@@ -103,6 +103,12 @@ Import `measurePaystackStatus` from `anchor-kit`. The outcomes are `success`,
 
 ---
 
+# Settlement lease tracing
+
+Workers can call `claimSettlementJobWithTrace(database, claim, sink)` in place
+of `claimSettlementJob`. The sink receives the operation ID, attempt count and
+claim or reclaim event. Lease tokens and payloads are excluded.
+
 ## 6. Runtime Limits & Queue Guardrails
 
 - [ ] **Request Size Guardrail (`framework.http.maxBodyBytes`)**  

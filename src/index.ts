@@ -9,6 +9,7 @@ export * from './types';
 
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
 export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
+export { claimSettlementJobWithTrace } from './services/settlement-lease-trace.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
 export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
