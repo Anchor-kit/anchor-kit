@@ -125,6 +125,16 @@ export interface InteractiveTransactionRecord {
   updatedAt: string;
 }
 
+export interface TransactionTransitionAudit {
+  eventId: string;
+  transactionId: string;
+  operationId: string;
+  oldStatus: TransactionStatus;
+  newStatus: TransactionStatus;
+  reason: string;
+  occurredAt: string;
+}
+
 export interface InteractiveSessionRecord {
   id: string;
   account: string;
@@ -237,6 +247,7 @@ export interface SettlementJobRecord {
   operationId: string;
   payloadRef: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
+  eligibleAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -306,6 +317,7 @@ export interface SettlementLeaseAdapter {
     operationId: string;
     token: string;
     status: 'pending' | 'completed' | 'failed';
+    eligibleAt?: string;
   }): Promise<boolean>;
 }
 
@@ -426,6 +438,11 @@ export interface DatabaseAdapter extends SettlementLeaseAdapter, StellarSequence
     status: TransactionStatus;
     amount?: string;
   }): Promise<TransactionTransitionResult>;
+  listUndeliveredTransactionTransitions?(
+    pluginId: string,
+    limit: number,
+  ): Promise<TransactionTransitionAudit[]>;
+  markTransactionTransitionDelivered?(eventId: string, pluginId: string): Promise<void>;
 
   insertOrGetCustomer(input: Omit<Customer, 'created_at'>): Promise<Customer>;
   getCustomerByAccountId(accountId: string): Promise<Customer | null>;
@@ -673,7 +690,7 @@ export type StellarNetworkResult<T> =
   | { status: 'not_found' }
   | {
       status: 'unavailable';
-      reason: 'network' | 'timeout' | 'invalid_response' | 'network_mismatch';
+      reason: 'network' | 'timeout' | 'invalid_response' | 'network_mismatch' | 'rate_limited';
     };
 
 export interface StellarNetworkClient {

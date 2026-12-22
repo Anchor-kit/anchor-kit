@@ -61,6 +61,7 @@ describe('transaction status plugin hooks', () => {
         expect.objectContaining({ id: transaction.id, status: 'expired' }),
         'pending_user_transfer_start',
         'expired',
+        expect.objectContaining({ oldStatus: 'pending_user_transfer_start', newStatus: 'expired' }),
       );
       await expect(
         internal.database.getInteractiveTransactionById(transaction.id),
@@ -123,8 +124,7 @@ describe('transaction status plugin hooks', () => {
     try {
       await internal.processQueueJob.call(anchor, expiryJob(transaction.id));
       expect(consoleError).toHaveBeenCalledWith(
-        '[AnchorKit] Plugin "failing-hook" transaction status hook failed',
-        expect.any(Error),
+        'Transaction transition hook failed for plugin "failing-hook"',
       );
       expect(secondHook).toHaveBeenCalledOnce();
     } finally {

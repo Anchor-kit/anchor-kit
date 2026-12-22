@@ -222,3 +222,31 @@ describe('HorizonNetworkClient', () => {
     );
   });
 });
+
+it('checks the latest ledger timestamp against the configured age', async () => {
+  const now = Date.parse('2026-01-01T00:00:10Z');
+  const check = async (closed_at?: string) => {
+    const fetcher = mock(async (input: string | URL | Request) =>
+      input.toString() === config.horizonUrl
+        ? root()
+        : Response.json({ _embedded: { records: [{ closed_at }] } }),
+    );
+    return new HorizonNetworkClient(config, fetcher).checkLedgerFreshness(1500, now);
+  };
+  expect(await check('2026-01-01T00:00:09Z')).toEqual({ status: 'fresh', ageMs: 1000 });
+  expect(await check('2026-01-01T00:00:01Z')).toEqual({
+    status: 'preflight_failed',
+    reason: 'stale',
+  });
+  expect(await check()).toEqual({ status: 'preflight_failed', reason: 'missing_timestamp' });
+});
+
+it('distinguishes rate limiting from a missing resource', async () => {
+  const fetcher = mock(async (input: string | URL | Request) =>
+    input.toString() === config.horizonUrl ? root() : new Response(null, { status: 429 }),
+  );
+  expect(await new HorizonNetworkClient(config, fetcher).getAccount(account)).toEqual({
+    status: 'unavailable',
+    reason: 'rate_limited',
+  });
+});

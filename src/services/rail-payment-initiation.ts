@@ -17,6 +17,23 @@ export class RailPaymentInitiationError extends Error {
   }
 }
 
+function equalRailAmounts(expected: string, actual: string): boolean {
+  if (
+    typeof expected !== 'string' ||
+    typeof actual !== 'string' ||
+    expected.length > 128 ||
+    actual.length > 128 ||
+    !/^\d+(?:\.\d+)?$/.test(expected) ||
+    !/^\d+(?:\.\d+)?$/.test(actual)
+  )
+    return false;
+  try {
+    return new Big(expected).gt(0) && new Big(expected).eq(actual);
+  } catch {
+    return false;
+  }
+}
+
 function isSecureCheckoutUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -40,11 +57,11 @@ export async function initiateRailPayment(input: {
   amount: string;
   currency: string;
 }): Promise<PaymentRailOperation> {
-  const amount = input.amount.trim();
+  const amount = input.amount;
   const currency = input.currency.trim().toUpperCase();
   const validAmount = (() => {
     try {
-      return new Big(amount).gt(0);
+      return amount.length <= 128 && /^\d+(?:\.\d+)?$/.test(amount) && new Big(amount).gt(0);
     } catch {
       return false;
     }
@@ -112,7 +129,7 @@ export async function initiateRailPayment(input: {
     operation.operationId !== operationId ||
     operation.provider !== input.adapter.provider ||
     operation.reference !== reference ||
-    operation.amount.amount !== amount ||
+    !equalRailAmounts(amount, operation.amount.amount) ||
     operation.amount.currency !== currency
   ) {
     throw new RailPaymentInitiationError('provider_mismatch');

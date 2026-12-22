@@ -8,20 +8,29 @@
 export * from './types';
 
 export { AnchorInstance, createAnchor, makeSqliteDbUrlForTests } from './core/factory';
+export { createSqlDatabaseAdapter } from './runtime/database/sql-database-adapter.ts';
 export type { CreateAnchorOptions } from './core/factory';
 export * from './core/errors';
+export { assessDistributionBalance } from './runtime/settlement/distribution-balance.ts';
+export type { DistributionBalance } from './runtime/settlement/distribution-balance.ts';
 export { HorizonNetworkClient } from './services/horizon-network-client.ts';
 export { LocalKeypairSigner } from './services/stellar-signer.ts';
 export { serializeRefunds } from './services/refund-serialization.ts';
 export type { RefundOperation, Sep24Refunds } from './services/refund-serialization.ts';
 export { paystackSubunits, validatePaystackReference } from './services/paystack-inputs.ts';
 export { getPaystackTestStatus } from './services/paystack-status.ts';
+export { measurePaystackStatus } from './services/paystack-status-metrics.ts';
+export type { ProviderLookupOutcome } from './services/paystack-status-metrics.ts';
 export {
   PaystackWebhookAdapter,
   verifyPaystackWebhook,
 } from './services/paystack-webhook-adapter.ts';
 export type { PaystackWebhookOptions } from './services/paystack-webhook-adapter.ts';
 export { emitTransactionTrace } from './services/transaction-trace.ts';
+export type {
+  MigrationDiagnostic,
+  MigrationDiagnosticSink,
+} from './services/migration-diagnostics.ts';
 export type { TransactionTraceEvent, TransactionTraceSink } from './services/transaction-trace.ts';
 export { signedSettlementHash } from './services/settlement-identity.ts';
 export {
@@ -32,6 +41,10 @@ export type {
   PersistedStellarSubmissionRecoveryResult,
   StellarSubmissionRecoveryResult,
 } from './services/stellar-submission-recovery.ts';
+export { checkSettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export type { SettlementFeeBudget } from './services/settlement-fee-budget.ts';
+export { createKycReviewRecord } from './services/kyc-review-record.ts';
+export type { KycReviewRecord } from './services/kyc-review-record.ts';
 export { interactiveSessionState } from './services/interactive-session-state.ts';
 export type { InteractiveSessionState } from './services/interactive-session-state.ts';
 export {
@@ -63,6 +76,7 @@ export type {
   DatabaseAdapter,
   IdempotencyRecord,
   InteractiveTransactionRecord,
+  TransactionTransitionAudit,
   InteractiveTransactionIdentifier,
   TransactionHistoryQuery,
   KycVerificationProvider,
